@@ -32,5 +32,8 @@ class Brand extends Model
         self::$brands = Brand::findOrfail($id);
         self::$brands->delete();
     }
-
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
 }

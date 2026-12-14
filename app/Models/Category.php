@@ -33,5 +33,8 @@ class Category extends Model
         self::$category = Category::findOrfail($id);
         self::$category->delete();
     }
-
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
 }

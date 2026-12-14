@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\categoryController;
 use App\Http\Controllers\brandController;
 use App\Http\Controllers\productController;
+use App\Http\Controllers\ProductAttributeController;
 
 Route::middleware([
     'auth:sanctum',
@@ -41,4 +42,13 @@ Route::middleware([
     Route::get('/admin/product/edit/{id}',[productController::class,'edit'])->name('product.edit');
     Route::post('/admin/product/update/{id}',[productController::class,'update'])->name('product.update');
     Route::post('/admin/product/destroy/{id}',[productController::class,'destroy'])->name('product.destroy');
+
+// product attribute
+    Route::get('/admin/product-attribute/', [ProductAttributeController::class, 'index'])->name('product.attribute');
+    Route::get('/admin/product-attribute/create', [ProductAttributeController::class, 'create'])->name('product.attribute.create');
+    Route::post('/admin/product-attribute/store', [ProductAttributeController::class, 'store'])->name('product.attribute.store');
+    Route::get('/admin/product-attribute/edit/{id}', [ProductAttributeController::class, 'edit'])->name('product.attribute.edit');
+    Route::post('/admin/product-attribute/update/{id}', [ProductAttributeController::class, 'update'])->name('product.attribute.update');
+    Route::post('/admin/product-attribute/destroy/{id}', [ProductAttributeController::class, 'destroy'])->name('product.attribute.destroy');
+
 });

@@ -19,26 +19,69 @@
             <div class="col-12">
                 <div class="card">
                     <div class="card-body">
-                        <form action="{{ route('product.update', $products->id) }}" method="POST" enctype="multipart/form-data">
+                        <form action="{{ route('product.update', ['id' => $products->id]) }}" method="POST" enctype="multipart/form-data">
                             @csrf
-                            @method('POST') {{-- Use POST since your route is post --}}
 
-                            <div class="form-group">
+                            {{-- Category --}}
+                            <div class="form-group mb-3">
+                                <label for="category_id">Category</label>
+                                <select name="category_id" id="category_id" class="form-control" required>
+                                    <option value="">Select Category</option>
+                                    @foreach($categories as $category)
+                                        <option value="{{ $category->id }}"
+                                                @if($products->category_id == $category->id) selected @endif>
+                                            {{ $category->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            {{-- Brand --}}
+                            <div class="form-group mb-3">
+                                <label for="brand_id">Brand</label>
+                                <select name="brand_id" id="brand_id" class="form-control" required>
+                                    <option value="">Select Brand</option>
+                                    @foreach($brands as $brand)
+                                        <option value="{{ $brand->id }}"
+                                                @if($products->brand_id == $brand->id) selected @endif>
+                                            {{ $brand->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            {{-- Product Name --}}
+                            <div class="form-group mb-3">
                                 <label for="name">Product Name</label>
-                                <input type="text" name="name" class="form-control" value="{{$products->name}}" required>
+                                <input type="text" name="name" id="name" class="form-control"
+                                       value="{{ $products->name }}" required>
                             </div>
 
-                            <div class="form-group">
-                                <label for="name">Description</label>
-                                <input type="text" name="description" class="form-control" value="{{$products->description}}" required>
+                            {{-- Description --}}
+                            <div class="form-group mb-3">
+                                <label for="description">Description</label>
+                                <input type="text" name="description" id="description"
+                                       class="form-control" value="{{ $products->description }}">
                             </div>
 
-                            <div class="form-group">
+                            {{-- Product Image --}}
+                            <div class="form-group mb-3">
                                 <label for="image">Product Image</label>
-                                <input type="file" name="image" id="image" class="form-control-file">
+                                <input type="file" name="image" id="image" class="form-control">
+
                                 @if ($products->image)
-                                    <img src="{{ asset('storage/' . $products->image) }}" alt="Current Image" width="100" class="mt-2">
+                                    <img src="{{ asset($products->image) }}"
+                                         alt="Current Image" width="100" class="mt-2">
                                 @endif
+                            </div>
+
+                            {{-- Status --}}
+                            <div class="form-group mb-3">
+                                <label for="status">Status</label>
+                                <select name="status" id="status" class="form-control">
+                                    <option value="1" @if($products->status == '1') selected @endif>Active</option>
+                                    <option value="0" @if($products->status == '0') selected @endif>Inactive</option>
+                                </select>
                             </div>
 
                             <button type="submit" class="btn btn-primary">Update Product</button>
