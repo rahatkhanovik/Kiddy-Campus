@@ -33,7 +33,7 @@
                             <input type="file" name="image" class="form-control">
                             <br>
                             @if(request('id')>0)
-                                <img src="{{asset($category->image)}}" height="100" width="100">
+                                <img src="{{ asset('storage/' . $category->image) }}" height="100" width="100">
                             @endif
                         </div>
                     </div>

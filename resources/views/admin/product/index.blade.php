@@ -33,7 +33,8 @@
                                 <th>Description</th>
                                 <th>Image</th>
                                 <th>Status</th>
-                                <th class="text-center" style="width: 12%">Option</th>
+                                <th class="text-center">Variants</th>
+                                <th class="text-center" style="width: 18%">Option</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -68,6 +69,13 @@
                                         @else
                                             <span class="badge badge-danger">Deleted</span>
                                         @endif
+                                    </td>
+                                    <td class="text-center" style="vertical-align: middle">
+                                        <a href="{{ route('product.variant', $products->id) }}"
+                                           class="btn btn-primary btn-sm"
+                                           title="Manage Variants">
+                                            <i class="fa fa-cubes"></i> Variants
+                                        </a>
                                     </td>
                                     <td class="text-center" style="vertical-align: middle">
                                         <a href="{{ route('product.edit', $products->id) }}"
