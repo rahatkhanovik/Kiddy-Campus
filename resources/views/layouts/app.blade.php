@@ -112,61 +112,11 @@
                         <a href="{{route('dashboard')}}" class="waves-effect"><i class="bx bx-home-circle"></i><span>Home / Dashboard</span></a>
                     </li>
 
-                    <!-- <li>
-                        <a href="">
-                            <i class="bx bx-user"></i>
-                            <span>User Request </span><span class="badge badge-pill badge-info float-right"></span>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="">
-                            <i class="bx bx-briefcase-alt-2"></i>
-                            <span class="badge badge-pill badge-primary float-right">210</span>
-                            <span>Coupon Request</span>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="javascript: void(0);">
-                            <i class="bx bx-receipt"></i>
-                            <span>Orders</span>
-                            <span class="badge badge-pill badge-success float-right">32</span>
-                        </a>
-                    </li> -->
-
-                    <!-- <li class="menu-title">Apps</li> -->
-
-                    <!--  <li><a href="" class=" waves-effect">
-                            <i class="bx bx-user-voice"></i>
-                            <span>Distributor</span>
-                        </a>
-                    </li>
-
-                    <li><a href="" class=" waves-effect">
-                            <i class="bx bxs-notification"></i>
-                            <span>Push Notification</span>
-                        </a>
-                    </li>
-
-                    <li><a href="" class=" waves-effect">
-                            <i class="bx bx-carousel"></i>
-                            <span>Carousel</span>
-                        </a>
-                    </li> -->
-
                     <li><a href="{{route('category')}}" class=" waves-effect">
                             <i class="bx bx-calendar"></i>
                             <span>Category</span>
                         </a>
                     </li>
-
-                    <!-- <li>
-                        <a href="" class=" waves-effect">
-                            <i class="bx bx-chat"></i>
-                            <span>Sub-Category</span>
-                        </a>
-                    </li> -->
 
                     <li>
                         <a href="{{route('brand')}}">
@@ -175,26 +125,12 @@
                         </a>
                     </li>
 
-                    <!-- <li>
-                        <a href="">
-                            <i class="bx bx-bitcoin"></i>
-                            <span>Unit</span>
-                        </a>
-                    </li> -->
-
                     <li>
                         <a href="{{route('product')}}">
                             <i class="bx bxl-product-hunt"></i>
                             <span>Product</span>
                         </a>
                     </li>
-
-                    <!-- <li>
-                        <a href="javascript: void(0);">
-                            <i class="bx bx-briefcase-alt-2"></i>
-                            <span>Promotions</span>
-                        </a>
-                    </li> -->
 
                     <li>
                         <a href="{{ route('admin.orders.index') }}" class="waves-effect">
@@ -210,12 +146,13 @@
                         </a>
                     </li>
 
-                    <!-- <li>
-                        <a href="javascript: void(0);" class="has-arrow waves-effect">
-                            <i class="bx bx-list-ul"></i>
-                            <span>Reports</span>
+                    <li>
+                        <a href="{{ route('admin.reports.sales') }}" class="waves-effect">
+                            <i class="bx bx-bar-chart-alt-2"></i>
+                            <span>Sales Report</span>
                         </a>
-                    </li> -->
+                    </li>
+
                 </ul>
             </div>
             <!-- Sidebar -->

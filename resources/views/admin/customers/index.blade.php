@@ -20,7 +20,7 @@
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">Customer List</h4>
-                        
+
                         <form action="{{ route('admin.customers.index') }}" method="GET" class="mb-4">
 
                             <div class="row">

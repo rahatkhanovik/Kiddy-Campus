@@ -40,7 +40,9 @@
                             <th>Attributes</th>
                             <th>Price</th>
                             <th>Sale Price</th>
-                            <th>Stock</th>
+                            <th>Stock Quantity</th>
+                            <th>Update Stock</th>
+                            <th>Stock Status</th>
                             <th>Status</th>
                             <th width="150">Action</th>
                         </tr>
@@ -58,9 +60,9 @@
                                 <td>
                                     @forelse($variant->attributeValues as $attributeValue)
                                         <span class="badge badge-info mb-1">
-                                                {{ $attributeValue->attribute->name }}:
-                                                {{ $attributeValue->value }}
-                                            </span>
+                                            {{ $attributeValue->attribute->name }}:
+                                            {{ $attributeValue->value }}
+                                        </span>
                                     @empty
                                         <span class="text-muted">No attributes</span>
                                     @endforelse
@@ -76,8 +78,59 @@
                                     @endif
                                 </td>
 
-                                <td>{{ $variant->stock_quantity }}</td>
+                                {{-- Stock Quantity --}}
+                                <td>
+                                    <strong>{{ $variant->stock_quantity }}</strong>
+                                </td>
 
+                                {{-- Update Stock --}}
+                                <td>
+                                    <form action="{{ route('product.variant.updateStock', $variant->id) }}"
+                                          method="POST">
+
+                                        @csrf
+
+                                        <div class="input-group input-group-sm">
+
+                                            <input type="number"
+                                                   name="stock_quantity"
+                                                   class="form-control"
+                                                   value="{{ $variant->stock_quantity }}"
+                                                   min="0"
+                                                   required
+                                                   style="width: 70px;">
+
+                                            <div class="input-group-append">
+                                                <button type="submit" class="btn btn-primary btn-sm">
+                                                    Update
+                                                </button>
+                                            </div>
+
+                                        </div>
+
+                                    </form>
+                                </td>
+
+                                {{-- Stock Status --}}
+                                <td>
+                                    @if($variant->stock_quantity <= 0)
+                                        <span class="badge badge-danger">
+                                            Out of Stock
+                                        </span>
+
+                                    @elseif($variant->stock_quantity <= 5)
+                                        <span class="badge badge-warning">
+                                            Low Stock
+                                        </span>
+
+                                    @else
+                                        <span class="badge badge-success">
+                                            In Stock
+                                        </span>
+                                    @endif
+                                </td>
+
+                                {{-- Variant Status --}}
                                 <td>
                                     @if($variant->status)
                                         <span class="badge badge-success">Active</span>
@@ -86,6 +139,7 @@
                                     @endif
                                 </td>
 
+                                {{-- Actions --}}
                                 <td>
                                     <a href="{{ route('product.variant.edit', $variant->id) }}"
                                        class="btn btn-sm btn-info">
@@ -110,7 +164,7 @@
                         @empty
 
                             <tr>
-                                <td colspan="8" class="text-center text-muted">
+                                <td colspan="9" class="text-center text-muted">
                                     No variants found for this product.
                                 </td>
                             </tr>

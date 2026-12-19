@@ -9,12 +9,38 @@ use Illuminate\Http\Request;
 
 class productController extends Controller
 {
-    public function index()
-    {
-        $products = Product::all();
 
-        return view('admin.product.index', compact('products'));
+    public function index(Request $request)
+    {
+        $query = Product::with(['category', 'brand']);
+
+        // Search by Product Name
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        // Filter by Category
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        // Filter by Brand
+        if ($request->filled('brand_id')) {
+            $query->where('brand_id', $request->brand_id);
+        }
+
+        $products = $query->latest()->paginate(15)->withQueryString();
+
+        $categories = Category::all();
+        $brands = Brand::all();
+
+        return view('admin.product.index', compact(
+            'products',
+            'categories',
+            'brands'
+        ));
     }
+
 
     public function create()
     {

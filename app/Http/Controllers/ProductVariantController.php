@@ -152,4 +152,22 @@ class ProductVariantController extends Controller
             abort(422, 'You cannot select multiple values from the same attribute.');
         }
     }
+
+// Update Product Variant Stock
+    public function updateStock(Request $request, $id)
+    {
+        $request->validate([
+            'stock_quantity' => 'required|integer|min:0',
+        ]);
+
+        $variant = ProductVariant::findOrFail($id);
+
+        $variant->stock_quantity = $request->stock_quantity;
+        $variant->save();
+
+        return redirect()
+            ->route('product.variant', $variant->product_id)
+            ->with('success', 'Stock quantity updated successfully.');
+    }
+
 }

@@ -9,6 +9,8 @@ use App\Http\Controllers\ProductVariantController;
 use App\Http\Controllers\FrontendController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SalesReportController;
 
 // Customer Frontend Routes
 Route::get('/', [FrontendController::class, 'home'])->name('home');
@@ -45,10 +47,8 @@ Route::middleware([
 ])->group(function () {
 
     // Dashboard
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
-
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->name('dashboard');
 
     // Category
     Route::get('/admin/category/', [categoryController::class, 'index'])->name('category');
@@ -58,7 +58,6 @@ Route::middleware([
     Route::post('/admin/category/update/{id}', [categoryController::class, 'update'])->name('category.update');
     Route::post('/admin/category/destroy/{id}', [categoryController::class, 'destroy'])->name('category.destroy');
 
-
     // Brand
     Route::get('/admin/brand/', [brandController::class, 'index'])->name('brand');
     Route::get('/admin/brand/create', [brandController::class, 'create'])->name('brand.create');
@@ -66,7 +65,6 @@ Route::middleware([
     Route::get('/admin/brand/edit/{id}', [brandController::class, 'edit'])->name('brand.edit');
     Route::post('/admin/brand/update/{id}', [brandController::class, 'update'])->name('brand.update');
     Route::post('/admin/brand/destroy/{id}', [brandController::class, 'destroy'])->name('brand.destroy');
-
 
     // Product
     Route::get('/admin/product/', [productController::class, 'index'])->name('product');
@@ -76,7 +74,6 @@ Route::middleware([
     Route::post('/admin/product/update/{id}', [productController::class, 'update'])->name('product.update');
     Route::post('/admin/product/destroy/{id}', [productController::class, 'destroy'])->name('product.destroy');
 
-
     // Product Attributes
     Route::get('/admin/product-attribute/', [ProductAttributeController::class, 'index'])->name('product.attribute');
     Route::get('/admin/product-attribute/create', [ProductAttributeController::class, 'create'])->name('product.attribute.create');
@@ -85,7 +82,6 @@ Route::middleware([
     Route::post('/admin/product-attribute/update/{id}', [ProductAttributeController::class, 'update'])->name('product.attribute.update');
     Route::post('/admin/product-attribute/destroy/{id}', [ProductAttributeController::class, 'destroy'])->name('product.attribute.destroy');
 
-
     // Product Variants
     Route::get('/admin/product/{product_id}/variants', [ProductVariantController::class, 'index'])->name('product.variant');
     Route::get('/admin/product/{product_id}/variants/create', [ProductVariantController::class, 'create'])->name('product.variant.create');
@@ -93,6 +89,11 @@ Route::middleware([
     Route::get('/admin/product-variant/edit/{id}', [ProductVariantController::class, 'edit'])->name('product.variant.edit');
     Route::post('/admin/product-variant/update/{id}', [ProductVariantController::class, 'update'])->name('product.variant.update');
     Route::post('/admin/product-variant/destroy/{id}', [ProductVariantController::class, 'destroy'])->name('product.variant.destroy');
+
+    // Update Product Variant Stock
+    Route::post('/admin/product-variant/{id}/update-stock',
+        [ProductVariantController::class, 'updateStock']
+    )->name('product.variant.updateStock');
 
     // Order Management
     Route::get('/admin/orders', [OrderController::class, 'index'])
@@ -111,5 +112,11 @@ Route::middleware([
     // Customer Details
     Route::get('/admin/customers/{phone}', [CustomerController::class, 'show'])
         ->name('admin.customers.show');
+
+    // Sales Report
+    Route::get('/admin/reports/sales', [SalesReportController::class, 'index'])
+        ->name('admin.reports.sales');
+    Route::get('/admin/reports/sales/export', [SalesReportController::class, 'export'])
+        ->name('admin.reports.sales.export');
 
 });
