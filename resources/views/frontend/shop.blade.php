@@ -1,6 +1,6 @@
 @extends('layouts.frontend')
 
-@section('content')
+@section('body')
 
     <!-- Breadcrumb Section -->
     <section class="breadcrumb-section set-bg"
@@ -67,17 +67,37 @@
                                     <div class="product__item__pic set-bg"
                                          data-setbg="{{ $product->image ? asset('storage/' . $product->image) : asset('ogani/img/product/product-1.jpg') }}">
 
+
                                         <ul class="product__item__pic__hover">
-                                            <li><a href="#"><i class="fa fa-heart"></i></a></li>
-                                            <li><a href="#"><i class="fa fa-retweet"></i></a></li>
-                                            <li><a href="#"><i class="fa fa-shopping-cart"></i></a></li>
+
+                                            <li>
+                                                <a href="#">
+                                                    <i class="icon_heart_alt"></i>
+                                                </a>
+                                            </li>
+
+                                            <li>
+                                                <a href="#">
+                                                    <i class="icon_refresh"></i>
+                                                </a>
+                                            </li>
+
+                                            <li>
+                                                <a href="{{ route('product.details', $product->id) }}">
+                                                    <i class="icon_bag_alt"></i>
+                                                </a>
+                                            </li>
+
                                         </ul>
+
 
                                     </div>
 
                                     <div class="product__item__text">
                                         <h6>
-                                            <a href="#">{{ $product->name }}</a>
+                                            <a href="{{ route('product.details', $product->id) }}">
+                                                {{ $product->name }}
+                                            </a>
                                         </h6>
 
                                         @if($variant)
@@ -89,6 +109,12 @@
                                         @else
                                             <h5>Price unavailable</h5>
                                         @endif
+                                        <div class="mt-3">
+                                            <a href="{{ route('product.details', $product->id) }}"
+                                               class="site-btn">
+                                                VIEW DETAILS
+                                            </a>
+                                        </div>
                                     </div>
 
                                 </div>

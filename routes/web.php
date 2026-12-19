@@ -7,12 +7,35 @@ use App\Http\Controllers\productController;
 use App\Http\Controllers\ProductAttributeController;
 use App\Http\Controllers\ProductVariantController;
 use App\Http\Controllers\FrontendController;
-
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\CustomerController;
 
 // Customer Frontend Routes
 Route::get('/', [FrontendController::class, 'home'])->name('home');
 Route::get('/shop', [FrontendController::class, 'shop'])->name('shop');
 
+// Shopping Cart Routes
+Route::post('/cart/add', [FrontendController::class, 'addToCart'])->name('cart.add');
+Route::get('/cart', [FrontendController::class, 'cart'])->name('cart');
+
+// Checkout Routes
+Route::get('/checkout', [FrontendController::class, 'checkout'])->name('checkout');
+Route::post('/checkout', [FrontendController::class, 'placeOrder'])->name('checkout.place');
+
+// Order Confirmation Route
+Route::get('/order-success/{order_number}', [FrontendController::class, 'orderSuccess'])
+    ->name('order.success');
+
+// Update Cart Quantity
+Route::post('/cart/update', [FrontendController::class, 'updateCart'])
+    ->name('cart.update');
+
+// Remove Product from Cart
+Route::post('/cart/remove', [FrontendController::class, 'removeFromCart'])
+    ->name('cart.remove');
+
+// Product Details Page
+Route::get('/product/{id}', [FrontendController::class, 'show'])->name('product.details');
 
 // Admin Routes (Login Required)
 Route::middleware([
@@ -70,5 +93,23 @@ Route::middleware([
     Route::get('/admin/product-variant/edit/{id}', [ProductVariantController::class, 'edit'])->name('product.variant.edit');
     Route::post('/admin/product-variant/update/{id}', [ProductVariantController::class, 'update'])->name('product.variant.update');
     Route::post('/admin/product-variant/destroy/{id}', [ProductVariantController::class, 'destroy'])->name('product.variant.destroy');
+
+    // Order Management
+    Route::get('/admin/orders', [OrderController::class, 'index'])
+        ->name('admin.orders.index');
+
+    Route::get('/admin/orders/{id}', [OrderController::class, 'show'])
+        ->name('admin.orders.show');
+
+    Route::post('/admin/orders/{id}/update-status', [OrderController::class, 'updateStatus'])
+        ->name('admin.orders.updateStatus');
+
+    // Customer Management
+    Route::get('/admin/customers', [CustomerController::class, 'index'])
+        ->name('admin.customers.index');
+
+    // Customer Details
+    Route::get('/admin/customers/{phone}', [CustomerController::class, 'show'])
+        ->name('admin.customers.show');
 
 });

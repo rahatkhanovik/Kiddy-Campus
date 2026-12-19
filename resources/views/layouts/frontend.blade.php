@@ -7,6 +7,11 @@
 
     <title>@yield('title', 'Kiddy Campus')</title>
 
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <!-- Ogani CSS -->
     <link rel="stylesheet" href="{{ asset('ogani/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('ogani/css/elegant-icons.css') }}">
@@ -18,15 +23,22 @@
 
     <!-- Custom CSS -->
     <style>
-        .header__logo a {
-            font-size: 28px;
-            font-weight: 700;
-            color: #f28c28;
-            text-decoration: none;
+
+        /* Kiddy Campus Logo */
+        .header__logo a,
+        .humberger__menu__logo a {
+            font-family: 'Fredoka', sans-serif !important;
+            font-size: 38px !important;
+            font-weight: 600 !important;
+            color: #E99A36 !important;
+            letter-spacing: -1px;
+            text-decoration: none !important;
+            transition: 0.3s ease;
         }
 
-        .header__logo a:hover {
-            color: #e47716;
+        .header__logo a:hover,
+        .humberger__menu__logo a:hover {
+            color: #80B435 !important;
         }
 
         .header__top__left ul li {
@@ -41,6 +53,63 @@
             min-height: 500px;
         }
 
+        /* Custom Shopping Cart */
+        .header__cart {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .custom-cart {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none !important;
+            padding: 8px 12px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .custom-cart:hover {
+            background-color: #f5f8ef;
+        }
+
+        .cart-icon {
+            width: 44px;
+            height: 44px;
+            background-color: #80B435;
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .custom-cart:hover .cart-icon {
+            background-color: #E99A36;
+            transform: scale(1.08);
+        }
+
+        .cart-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.4;
+        }
+
+        .cart-text strong {
+            color: #222222;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .cart-text small {
+            color: #888888;
+            font-size: 11px;
+        }
+
+        /* Footer */
         .site-footer {
             background-color: #252525;
             color: #ffffff;
@@ -62,11 +131,26 @@
             padding-top: 18px;
         }
 
+        /* Responsive Design */
         @media (max-width: 767px) {
-            .header__logo a {
-                font-size: 24px;
+
+            .header__logo a,
+            .humberger__menu__logo a {
+                font-size: 28px !important;
             }
+
+            .header__cart {
+                justify-content: flex-start;
+            }
+
+            .cart-icon {
+                width: 38px;
+                height: 38px;
+                font-size: 18px;
+            }
+
         }
+
     </style>
 
     @stack('styles')
@@ -138,7 +222,7 @@
             <!-- Logo -->
             <div class="col-lg-3 col-md-3">
                 <div class="header__logo">
-                    <a href="{{ route('home') }}">
+                    <a href="{{ route('home') }}" class="kiddy-logo">
                         Kiddy Campus
                     </a>
                 </div>
@@ -167,20 +251,23 @@
                 </nav>
             </div>
 
-            <!-- Cart -->
+            <!-- Shopping Cart -->
             <div class="col-lg-3 col-md-3">
                 <div class="header__cart">
-                    <ul>
-                        <li>
-                            <a href="{{ url('/cart') }}">
-                                <span class="icon_bag_alt"></span>
-                            </a>
-                        </li>
-                    </ul>
 
-                    <div class="header__cart__price">
-                        <a href="{{ url('/cart') }}">My Cart</a>
-                    </div>
+                    <a href="{{ url('/cart') }}" class="custom-cart">
+
+                        <span class="cart-icon">
+                            <i class="icon_bag_alt"></i>
+                        </span>
+
+                        <span class="cart-text">
+                            <strong>My Cart</strong>
+                            <small>View your cart</small>
+                        </span>
+
+                    </a>
+
                 </div>
             </div>
 
@@ -198,53 +285,133 @@
 
 <!-- Main Content -->
 <main class="main-content">
-    @yield('content')
+    @yield('body')
 </main>
 
 
-<!-- Footer -->
-<footer class="site-footer">
+<!-- Footer Section Begin -->
+<footer class="footer spad">
     <div class="container">
 
         <div class="row">
 
-            <div class="col-md-6 mb-4">
-                <h4>Kiddy Campus</h4>
+            <!-- About Kiddy Campus -->
+            <div class="col-lg-3 col-md-6 col-sm-6">
+                <div class="footer__about">
 
-                <p>
-                    Making childhood more colorful with quality
-                    clothes, toys, shoes and accessories.
-                </p>
+                    <div class="footer__about__logo">
+                        <a href="{{ route('home') }}" class="kiddy-logo">
+                            Kiddy Campus
+                        </a>
+                    </div>
+
+                    <p>
+                        Making childhood more colorful with quality
+                        clothes, toys, shoes and accessories.
+                    </p>
+
+                </div>
             </div>
 
-            <div class="col-md-3 mb-4">
-                <h5>Quick Links</h5>
 
-                <p><a href="{{ route('home') }}">Home</a></p>
-                <p><a href="{{ route('shop') }}">Shop</a></p>
-                <p><a href="{{ url('/about') }}">About Us</a></p>
-                <p><a href="{{ url('/contact') }}">Contact</a></p>
+            <!-- Useful Links -->
+            <div class="col-lg-4 col-md-6 col-sm-6 offset-lg-1">
+                <div class="footer__widget">
+
+                    <h6>Useful Links</h6>
+
+                    <ul>
+                        <li>
+                            <a href="{{ route('home') }}">Home</a>
+                        </li>
+
+                        <li>
+                            <a href="{{ route('shop') }}">Shop</a>
+                        </li>
+
+                        <li>
+                            <a href="{{ url('/about') }}">About Us</a>
+                        </li>
+                    </ul>
+
+                    <ul>
+                        <li>
+                            <a href="{{ url('/contact') }}">Contact Us</a>
+                        </li>
+
+                        <li>
+                            <a href="#">Privacy Policy</a>
+                        </li>
+
+                        <li>
+                            <a href="#">Terms & Conditions</a>
+                        </li>
+                    </ul>
+
+                </div>
             </div>
 
-            <div class="col-md-3 mb-4">
-                <h5>Customer Service</h5>
 
-                <p>Shopping Information</p>
-                <p>Privacy Policy</p>
-                <p>Terms & Conditions</p>
+            <!-- Newsletter -->
+            <div class="col-lg-4 col-md-12">
+                <div class="footer__widget">
+
+                    <h6>Join Our Newsletter Now</h6>
+
+                    <p>
+                        Get updates about our latest products
+                        and special offers.
+                    </p>
+
+                    <form action="#">
+                        <input
+                            type="email"
+                            placeholder="Enter your email"
+                        >
+
+                        <button type="submit" class="site-btn">
+                            Subscribe
+                        </button>
+                    </form>
+
+                </div>
             </div>
 
         </div>
 
-        <div class="footer-bottom text-center">
-            <p class="mb-0">
-                &copy; {{ date('Y') }} Kiddy Campus.
-                All Rights Reserved.
-            </p>
+
+        <!-- Copyright -->
+        <div class="row">
+            <div class="col-lg-12">
+
+                <div class="footer__copyright">
+
+                    <div class="footer__copyright__text">
+                        <p>
+                            &copy; {{ date('Y') }} Kiddy Campus.
+                            All Rights Reserved.
+                            | Template by
+                            <a href="https://colorlib.com" target="_blank">
+                                Colorlib
+                            </a>
+                        </p>
+                    </div>
+
+                    <div class="footer__copyright__payment">
+                        <img
+                            src="{{ asset('ogani/img/payment-item.png') }}"
+                            alt="Payment Methods"
+                        >
+                    </div>
+
+                </div>
+
+            </div>
         </div>
 
     </div>
 </footer>
+<!-- Footer Section End -->
 
 
 <!-- Ogani JavaScript Plugins -->

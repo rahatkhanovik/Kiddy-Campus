@@ -197,7 +197,14 @@
                     </li> -->
 
                     <li>
-                        <a href="">
+                        <a href="{{ route('admin.orders.index') }}" class="waves-effect">
+                            <i class="bx bx-receipt"></i>
+                            <span>Orders</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{{ route('admin.customers.index') }}" class="waves-effect">
                             <i class="bx bxs-user-detail"></i>
                             <span>Customers</span>
                         </a>
