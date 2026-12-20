@@ -116,6 +116,29 @@ class SalesReportController extends Controller
             ->take(10)
             ->get();
 
+        // Top 10 Customers (Delivered Orders Only)
+        $topCustomersQuery = Order::select(
+            'customer_name',
+            'phone',
+            DB::raw('COUNT(id) as total_orders'),
+            DB::raw('SUM(total) as total_spent')
+        )
+            ->where('status', 'delivered');
+
+        if ($fromDate) {
+            $topCustomersQuery->whereDate('created_at', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $topCustomersQuery->whereDate('created_at', '<=', $toDate);
+        }
+
+        $topCustomers = $topCustomersQuery
+            ->groupBy('customer_name', 'phone')
+            ->orderByDesc('total_spent')
+            ->take(10)
+            ->get();
+
         return view('admin.reports.sales', compact(
             'totalOrders',
             'totalRevenue',
@@ -126,10 +149,12 @@ class SalesReportController extends Controller
             'monthlySalesRevenue',
             'monthlySalesLabels',
             'bestSellingProducts',
+            'topCustomers',
             'fromDate',
             'toDate'
         ));
     }
+
     public function export(Request $request): StreamedResponse
     {
         $validated = $request->validate([
@@ -185,5 +210,113 @@ class SalesReportController extends Controller
             fclose($file);
 
         }, 'kiddy-campus-sales-report.csv');
+    }
+
+    public function printReport(Request $request)
+    {
+        $validated = $request->validate([
+            'from_date' => 'nullable|date',
+            'to_date' => 'nullable|date|after_or_equal:from_date',
+        ]);
+
+        $fromDate = $validated['from_date'] ?? null;
+        $toDate = $validated['to_date'] ?? null;
+
+        // Orders Query
+        $orderQuery = Order::query();
+
+        if ($fromDate) {
+            $orderQuery->whereDate('created_at', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $orderQuery->whereDate('created_at', '<=', $toDate);
+        }
+
+        // Sales Summary
+        $totalOrders = (clone $orderQuery)->count();
+
+        $totalRevenue = (clone $orderQuery)
+            ->where('status', 'delivered')
+            ->sum('total');
+
+        $pendingOrders = (clone $orderQuery)
+            ->where('status', 'pending')
+            ->count();
+
+        $processingOrders = (clone $orderQuery)
+            ->where('status', 'processing')
+            ->count();
+
+        $deliveredOrders = (clone $orderQuery)
+            ->where('status', 'delivered')
+            ->count();
+
+        $cancelledOrders = (clone $orderQuery)
+            ->where('status', 'cancelled')
+            ->count();
+
+        // Best Selling Products
+        $bestSellingProducts = OrderItem::select(
+            'order_items.product_name',
+            'order_items.sku',
+            DB::raw('SUM(order_items.quantity) as total_quantity'),
+            DB::raw('SUM(order_items.total) as total_revenue')
+        )
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->where('orders.status', 'delivered')
+            ->when($fromDate, function ($query) use ($fromDate) {
+                $query->whereDate('orders.created_at', '>=', $fromDate);
+            })
+            ->when($toDate, function ($query) use ($toDate) {
+                $query->whereDate('orders.created_at', '<=', $toDate);
+            })
+            ->groupBy('order_items.product_name', 'order_items.sku')
+            ->orderByDesc('total_quantity')
+            ->take(10)
+            ->get();
+
+        // Top 10 Customers
+        $topCustomersQuery = Order::select(
+            'customer_name',
+            'phone',
+            DB::raw('COUNT(id) as total_orders'),
+            DB::raw('SUM(total) as total_spent')
+        )
+            ->where('status', 'delivered');
+
+        if ($fromDate) {
+            $topCustomersQuery->whereDate('created_at', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $topCustomersQuery->whereDate('created_at', '<=', $toDate);
+        }
+
+        $topCustomers = $topCustomersQuery
+            ->groupBy('customer_name', 'phone')
+            ->orderByDesc('total_spent')
+            ->take(10)
+            ->get();
+
+        // Recent Orders
+        $recentOrders = (clone $orderQuery)
+            ->latest()
+            ->take(20)
+            ->get();
+
+        return view('admin.reports.print', compact(
+            'fromDate',
+            'toDate',
+            'totalOrders',
+            'totalRevenue',
+            'pendingOrders',
+            'processingOrders',
+            'deliveredOrders',
+            'cancelledOrders',
+            'bestSellingProducts',
+            'topCustomers',
+            'recentOrders'
+        ));
     }
 }

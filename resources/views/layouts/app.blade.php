@@ -153,6 +153,13 @@
                         </a>
                     </li>
 
+                    <li>
+                        <a href="{{ route('admin.expenses.index') }}" class="waves-effect">
+                            <i class="bx bx-wallet"></i>
+                            <span>Expense Management</span>
+                        </a>
+                    </li>
+
                 </ul>
             </div>
             <!-- Sidebar -->

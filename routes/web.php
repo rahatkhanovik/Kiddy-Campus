@@ -11,6 +11,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SalesReportController;
+use App\Http\Controllers\ExpenseController;
 
 // Customer Frontend Routes
 Route::get('/', [FrontendController::class, 'home'])->name('home');
@@ -118,5 +119,11 @@ Route::middleware([
         ->name('admin.reports.sales');
     Route::get('/admin/reports/sales/export', [SalesReportController::class, 'export'])
         ->name('admin.reports.sales.export');
+    Route::get('/admin/reports/sales/print', [SalesReportController::class, 'printReport'])
+        ->name('admin.reports.sales.print');
+
+    // Expense Management
+    Route::resource('/admin/expenses', ExpenseController::class)
+        ->names('admin.expenses');
 
 });

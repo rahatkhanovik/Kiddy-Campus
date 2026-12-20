@@ -73,6 +73,13 @@
                                             Reset
                                         </a>
 
+                                        <a href="{{ route('admin.reports.sales.print', request()->query()) }}"
+                                           target="_blank"
+                                           class="btn btn-danger">
+                                            <i class="bx bx-printer"></i>
+                                            Generate PDF Report
+                                        </a>
+
                                         {{-- Export CSV Button --}}
                                         <a href="{{ route('admin.reports.sales.export', request()->query()) }}"
                                            class="btn btn-success">
@@ -297,6 +304,88 @@
             </div>
         </div>
 
+        {{-- Top 10 Customers --}}
+        <div class="row">
+            <div class="col-12">
+
+                <div class="card">
+                    <div class="card-body">
+
+                        <h4 class="card-title mb-2">
+                            <i class="bx bx-trophy text-warning"></i>
+                            Top 10 Customers
+                        </h4>
+
+                        <p class="text-muted mb-4">
+                            Customers ranked by total delivered purchase amount.
+                        </p>
+
+                        <div class="table-responsive">
+
+                            <table class="table table-bordered table-striped">
+
+                                <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Customer Name</th>
+                                    <th>Phone Number</th>
+                                    <th>Total Orders</th>
+                                    <th>Total Purchase</th>
+                                </tr>
+                                </thead>
+
+                                <tbody>
+
+                                @forelse($topCustomers as $customer)
+
+                                    <tr>
+
+                                        <td>
+                                            <strong>{{ $loop->iteration }}</strong>
+                                        </td>
+
+                                        <td>
+                                            {{ $customer->customer_name }}
+                                        </td>
+
+                                        <td>
+                                            {{ $customer->phone }}
+                                        </td>
+
+                                        <td>
+                                            {{ $customer->total_orders }}
+                                        </td>
+
+                                        <td>
+                                            <strong class="text-success">
+                                                ৳{{ number_format($customer->total_spent, 2) }}
+                                            </strong>
+                                        </td>
+
+                                    </tr>
+
+                                @empty
+
+                                    <tr>
+                                        <td colspan="5" class="text-center">
+                                            No customer purchase data available yet.
+                                        </td>
+                                    </tr>
+
+                                @endforelse
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
         {{-- Recent Orders Table --}}
         <div class="row">
             <div class="col-12">
@@ -393,5 +482,67 @@
         </div>
 
     </div>
+
+    <style>
+        @media print {
+
+            /* Hide unnecessary elements */
+            .navbar-header,
+            .vertical-menu,
+            .sidebar,
+            .page-topbar,
+            .footer,
+            .btn,
+            button,
+            form,
+            .page-title-box .breadcrumb {
+                display: none !important;
+            }
+
+            /* Remove page background */
+            body {
+                background: #ffffff !important;
+            }
+
+            /* Full width report */
+            .main-content,
+            .page-content,
+            .container-fluid {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* Card styling */
+            .card {
+                border: 1px solid #ddd !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+            }
+
+            /* Table styling */
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+
+            th, td {
+                border: 1px solid #ddd !important;
+                padding: 6px !important;
+                color: #000 !important;
+            }
+
+            /* Chart */
+            #monthly-sales-chart {
+                break-inside: avoid;
+            }
+
+            /* Page settings */
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+        }
+    </style>
 
 @endsection
