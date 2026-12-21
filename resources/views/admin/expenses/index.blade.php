@@ -25,13 +25,35 @@
                                 </p>
                             </div>
 
-                            <a href="{{ route('admin.expenses.create') }}"
-                               class="btn btn-primary">
+                            <div>
+                                {{-- Export CSV Button --}}
+                                <a href="{{ route('admin.expenses.export', request()->query()) }}"
+                                   class="btn btn-success me-2">
 
-                                <i class="bx bx-plus"></i>
-                                Add New Expense
+                                    <i class="bx bx-download"></i>
+                                    Export CSV
 
-                            </a>
+                                </a>
+
+                                {{-- Print Report Button --}}
+                                <a href="{{ route('admin.expenses.print', request()->query()) }}"
+                                   target="_blank"
+                                   class="btn btn-info me-2">
+
+                                    <i class="bx bx-printer"></i>
+                                    Print Report
+
+                                </a>
+
+                                {{-- Add Expense Button --}}
+                                <a href="{{ route('admin.expenses.create') }}"
+                                   class="btn btn-primary">
+
+                                    <i class="bx bx-plus"></i>
+                                    Add New Expense
+
+                                </a>
+                            </div>
 
                         </div>
 

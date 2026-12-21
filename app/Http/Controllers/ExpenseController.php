@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Expense;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExpenseController extends Controller
 {
@@ -118,4 +119,113 @@ class ExpenseController extends Controller
             ->route('admin.expenses.index')
             ->with('success', 'Expense deleted successfully.');
     }
+
+    // Export Expenses to CSV
+    public function export(Request $request): StreamedResponse
+    {
+        $validated = $request->validate([
+            'from_date' => 'nullable|date',
+            'to_date' => 'nullable|date|after_or_equal:from_date',
+        ]);
+
+        $query = Expense::query();
+
+        if (!empty($validated['from_date'])) {
+            $query->whereDate('expense_date', '>=', $validated['from_date']);
+        }
+
+        if (!empty($validated['to_date'])) {
+            $query->whereDate('expense_date', '<=', $validated['to_date']);
+        }
+
+        $expenses = $query->latest('expense_date')
+            ->latest()
+            ->get();
+
+        return response()->streamDownload(function () use ($expenses) {
+
+            $file = fopen('php://output', 'w');
+
+            // Excel UTF-8 Support
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+
+            // CSV Header
+            fputcsv($file, [
+                'Expense Title',
+                'Category',
+                'Amount',
+                'Expense Date',
+                'Description',
+            ]);
+
+            // Expense Data
+            foreach ($expenses as $expense) {
+                fputcsv($file, [
+                    $expense->expense_title,
+                    $expense->category,
+                    $expense->amount,
+                    $expense->expense_date->format('Y-m-d'),
+                    $expense->description,
+                ]);
+            }
+
+            fclose($file);
+
+        }, 'expense-report.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+
+// Print Expense Report
+    public function print(Request $request)
+    {
+        $validated = $request->validate([
+            'from_date' => 'nullable|date',
+            'to_date' => 'nullable|date|after_or_equal:from_date',
+        ]);
+
+        $fromDate = $validated['from_date'] ?? null;
+        $toDate = $validated['to_date'] ?? null;
+
+        // Expense Query
+        $query = Expense::query();
+
+        if ($fromDate) {
+            $query->whereDate('expense_date', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $query->whereDate('expense_date', '<=', $toDate);
+        }
+
+        // Total Expenses
+        $totalExpenses = (clone $query)->sum('amount');
+
+        // Category-wise Expense Summary
+        $categoryExpenses = (clone $query)
+            ->select(
+                'category',
+                \Illuminate\Support\Facades\DB::raw('SUM(amount) as total_amount')
+            )
+            ->groupBy('category')
+            ->orderByDesc('total_amount')
+            ->get();
+
+        // All Expenses
+        $expenses = (clone $query)
+            ->latest('expense_date')
+            ->latest()
+            ->get();
+
+        return view('admin.expenses.print', compact(
+            'expenses',
+            'totalExpenses',
+            'categoryExpenses',
+            'fromDate',
+            'toDate'
+        ));
+    }
+
+
 }

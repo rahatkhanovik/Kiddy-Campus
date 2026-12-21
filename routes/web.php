@@ -123,6 +123,10 @@ Route::middleware([
         ->name('admin.reports.sales.print');
 
     // Expense Management
+    Route::get('/admin/expenses/export', [ExpenseController::class, 'export'])
+        ->name('admin.expenses.export');
+    Route::get('/admin/expenses/print', [ExpenseController::class, 'print'])
+        ->name('admin.expenses.print');
     Route::resource('/admin/expenses', ExpenseController::class)
         ->names('admin.expenses');
 
