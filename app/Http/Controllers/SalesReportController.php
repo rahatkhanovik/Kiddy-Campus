@@ -418,11 +418,11 @@ class SalesReportController extends Controller
             'totalExpenses',
             'netProfit',
             'profitStatus',
-            'categoryExpenses'
+            'categoryExpenses',
             'monthlyLabels',
             'monthlyRevenue',
             'monthlyExpenses',
-            'monthlyProfit',
+            'monthlyProfit'
         ));
     }
 
