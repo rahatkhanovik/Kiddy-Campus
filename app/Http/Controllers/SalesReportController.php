@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Expense;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -319,4 +320,110 @@ class SalesReportController extends Controller
             'recentOrders'
         ));
     }
+
+    public function profitLoss(Request $request)
+    {
+        $validated = $request->validate([
+            'from_date' => 'nullable|date',
+            'to_date' => 'nullable|date|after_or_equal:from_date',
+        ]);
+
+        $fromDate = $validated['from_date'] ?? null;
+        $toDate = $validated['to_date'] ?? null;
+
+        // Delivered Orders Revenue
+        $revenueQuery = Order::query()
+            ->where('status', 'delivered');
+
+        if ($fromDate) {
+            $revenueQuery->whereDate('created_at', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $revenueQuery->whereDate('created_at', '<=', $toDate);
+        }
+
+        $totalRevenue = (clone $revenueQuery)->sum('total');
+
+        // Expense Calculation
+        $expenseQuery = Expense::query();
+
+        if ($fromDate) {
+            $expenseQuery->whereDate('expense_date', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $expenseQuery->whereDate('expense_date', '<=', $toDate);
+        }
+
+        $totalExpenses = (clone $expenseQuery)->sum('amount');
+
+        // Net Profit / Loss
+        $netProfit = $totalRevenue - $totalExpenses;
+
+        $profitStatus = $netProfit >= 0 ? 'Profit' : 'Loss';
+
+        // Monthly Profit & Loss Chart
+
+        $monthlyRevenue = [];
+        $monthlyExpenses = [];
+        $monthlyProfit = [];
+        $monthlyLabels = [];
+
+        for ($month = 1; $month <= 12; $month++) {
+
+            // Monthly Revenue
+            $revenue = Order::query()
+                ->where('status', 'delivered')
+                ->whereYear('created_at', now()->year)
+                ->whereMonth('created_at', $month)
+                ->when($fromDate, function ($query) use ($fromDate) {
+                    $query->whereDate('created_at', '>=', $fromDate);
+                })
+                ->when($toDate, function ($query) use ($toDate) {
+                    $query->whereDate('created_at', '<=', $toDate);
+                })
+                ->sum('total');
+
+            // Monthly Expenses
+            $expenses = Expense::query()
+                ->whereYear('expense_date', now()->year)
+                ->whereMonth('expense_date', $month)
+                ->when($fromDate, function ($query) use ($fromDate) {
+                    $query->whereDate('expense_date', '>=', $fromDate);
+                })
+                ->when($toDate, function ($query) use ($toDate) {
+                    $query->whereDate('expense_date', '<=', $toDate);
+                })
+                ->sum('amount');
+
+            $monthlyLabels[] = date('M', mktime(0, 0, 0, $month, 1));
+
+            $monthlyRevenue[] = (float) $revenue;
+            $monthlyExpenses[] = (float) $expenses;
+            $monthlyProfit[] = (float) ($revenue - $expenses);
+        }
+
+        // Category-wise Expenses
+        $categoryExpenses = (clone $expenseQuery)
+            ->select('category', DB::raw('SUM(amount) as total_amount'))
+            ->groupBy('category')
+            ->orderByDesc('total_amount')
+            ->get();
+
+        return view('admin.reports.profit-loss', compact(
+            'fromDate',
+            'toDate',
+            'totalRevenue',
+            'totalExpenses',
+            'netProfit',
+            'profitStatus',
+            'categoryExpenses'
+            'monthlyLabels',
+            'monthlyRevenue',
+            'monthlyExpenses',
+            'monthlyProfit',
+        ));
+    }
+
 }

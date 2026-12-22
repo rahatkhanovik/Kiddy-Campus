@@ -160,6 +160,13 @@
                         </a>
                     </li>
 
+                    <li>
+                        <a href="{{ route('admin.reports.profit-loss') }}" class="waves-effect">
+                            <i class="bx bx-line-chart"></i>
+                            <span>Profit & Loss Report</span>
+                        </a>
+                    </li>
+
                 </ul>
             </div>
             <!-- Sidebar -->
