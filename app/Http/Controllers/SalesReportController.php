@@ -321,6 +321,198 @@ class SalesReportController extends Controller
         ));
     }
 
+    public function printProfitLoss(Request $request)
+    {
+        $validated = $request->validate([
+            'from_date' => 'nullable|date',
+            'to_date' => 'nullable|date|after_or_equal:from_date',
+        ]);
+
+        $fromDate = $validated['from_date'] ?? null;
+        $toDate = $validated['to_date'] ?? null;
+
+        // Revenue
+        $revenueQuery = Order::query()
+            ->where('status', 'delivered');
+
+        if ($fromDate) {
+            $revenueQuery->whereDate('created_at', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $revenueQuery->whereDate('created_at', '<=', $toDate);
+        }
+
+        $totalRevenue = (clone $revenueQuery)->sum('total');
+
+        // Expenses
+        $expenseQuery = Expense::query();
+
+        if ($fromDate) {
+            $expenseQuery->whereDate('expense_date', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $expenseQuery->whereDate('expense_date', '<=', $toDate);
+        }
+
+        $totalExpenses = (clone $expenseQuery)->sum('amount');
+
+        // Profit / Loss
+        $netProfit = $totalRevenue - $totalExpenses;
+
+        $profitStatus = $netProfit >= 0 ? 'Profit' : 'Loss';
+
+        // Category-wise Expenses
+        $categoryExpenses = (clone $expenseQuery)
+            ->select('category', DB::raw('SUM(amount) as total_amount'))
+            ->groupBy('category')
+            ->orderByDesc('total_amount')
+            ->get();
+
+        return view('admin.reports.profit-loss-print', compact(
+            'fromDate',
+            'toDate',
+            'totalRevenue',
+            'totalExpenses',
+            'netProfit',
+            'profitStatus',
+            'categoryExpenses'
+        ));
+    }
+
+    // Profit & Loss CSV Export
+    public function exportProfitLoss(Request $request): StreamedResponse
+    {
+        $validated = $request->validate([
+            'from_date' => 'nullable|date',
+            'to_date' => 'nullable|date|after_or_equal:from_date',
+        ]);
+
+        $fromDate = $validated['from_date'] ?? null;
+        $toDate = $validated['to_date'] ?? null;
+
+        // Revenue Query
+        $revenueQuery = Order::query()
+            ->where('status', 'delivered');
+
+        if ($fromDate) {
+            $revenueQuery->whereDate('created_at', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $revenueQuery->whereDate('created_at', '<=', $toDate);
+        }
+
+        $totalRevenue = (clone $revenueQuery)->sum('total');
+
+        // Expense Query
+        $expenseQuery = Expense::query();
+
+        if ($fromDate) {
+            $expenseQuery->whereDate('expense_date', '>=', $fromDate);
+        }
+
+        if ($toDate) {
+            $expenseQuery->whereDate('expense_date', '<=', $toDate);
+        }
+
+        $totalExpenses = (clone $expenseQuery)->sum('amount');
+
+        // Net Profit / Loss
+        $netProfit = $totalRevenue - $totalExpenses;
+
+        $profitStatus = $netProfit >= 0 ? 'Profit' : 'Loss';
+
+        // Category-wise Expenses
+        $categoryExpenses = (clone $expenseQuery)
+            ->select('category', DB::raw('SUM(amount) as total_amount'))
+            ->groupBy('category')
+            ->orderByDesc('total_amount')
+            ->get();
+
+        return response()->streamDownload(function () use (
+            $fromDate,
+            $toDate,
+            $totalRevenue,
+            $totalExpenses,
+            $netProfit,
+            $profitStatus,
+            $categoryExpenses
+        ) {
+
+            $file = fopen('php://output', 'w');
+
+            // Excel-compatible UTF-8 BOM
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+
+            // Report Header
+            fputcsv($file, ['KIDDY CAMPUS']);
+            fputcsv($file, ['Profit & Loss Report']);
+
+            fputcsv($file, [
+                'From Date',
+                $fromDate ?? 'All Dates'
+            ]);
+
+            fputcsv($file, [
+                'To Date',
+                $toDate ?? 'All Dates'
+            ]);
+
+            fputcsv($file, []);
+
+            // Financial Summary
+            fputcsv($file, ['Financial Summary']);
+            fputcsv($file, ['Description', 'Amount (BDT)']);
+
+            fputcsv($file, [
+                'Total Revenue',
+                $totalRevenue
+            ]);
+
+            fputcsv($file, [
+                'Total Expenses',
+                $totalExpenses
+            ]);
+
+            fputcsv($file, [
+                'Net ' . $profitStatus,
+                abs($netProfit)
+            ]);
+
+            fputcsv($file, []);
+
+            // Category-wise Expense Summary
+            fputcsv($file, ['Category-wise Expense Summary']);
+
+            fputcsv($file, [
+                'SL',
+                'Expense Category',
+                'Total Amount (BDT)'
+            ]);
+
+            foreach ($categoryExpenses as $index => $expense) {
+                fputcsv($file, [
+                    $index + 1,
+                    $expense->category,
+                    $expense->total_amount
+                ]);
+            }
+
+            fputcsv($file, []);
+
+            fputcsv($file, [
+                'Total Expenses',
+                '',
+                $totalExpenses
+            ]);
+
+            fclose($file);
+
+        }, 'kiddy-campus-profit-loss-report.csv');
+    }
+
     public function profitLoss(Request $request)
     {
         $validated = $request->validate([
@@ -364,7 +556,6 @@ class SalesReportController extends Controller
         $profitStatus = $netProfit >= 0 ? 'Profit' : 'Loss';
 
         // Monthly Profit & Loss Chart
-
         $monthlyRevenue = [];
         $monthlyExpenses = [];
         $monthlyProfit = [];
@@ -425,5 +616,4 @@ class SalesReportController extends Controller
             'monthlyProfit'
         ));
     }
-
 }

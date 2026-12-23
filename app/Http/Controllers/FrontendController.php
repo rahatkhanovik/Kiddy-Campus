@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 class FrontendController extends Controller
 {
     // Homepage
+
+// Homepage
     public function home()
     {
         // Get all active categories
@@ -40,11 +42,63 @@ class FrontendController extends Controller
             ->take(8)
             ->get();
 
+        // Get Best Seller Product IDs
+        // Only delivered orders will be counted
+        $bestSellerIds = OrderItem::whereHas('order', function ($query) {
+            $query->where('status', 'delivered');
+        })
+            ->select('product_id')
+            ->selectRaw('SUM(quantity) as total_sold')
+            ->whereNotNull('product_id')
+            ->groupBy('product_id')
+            ->orderByDesc('total_sold')
+            ->take(8)
+            ->pluck('product_id');
+
+        // Get Best Seller Products
+        $bestSellerProducts = Product::where('status', 1)
+            ->whereIn('id', $bestSellerIds)
+            ->with([
+                'category',
+                'variants' => function ($query) {
+                    $query->where('status', 1);
+                }
+            ])
+            ->get()
+            ->sortBy(function ($product) use ($bestSellerIds) {
+                return $bestSellerIds->search($product->id);
+            })
+            ->values();
+
+        // Get Hot Deals Products
+        $hotDeals = Product::where('status', 1)
+            ->whereHas('variants', function ($query) {
+                $query->where('status', 1)
+                    ->whereNotNull('sale_price')
+                    ->where('sale_price', '>', 0)
+                    ->whereColumn('sale_price', '<', 'price');
+            })
+            ->with([
+                'category',
+                'variants' => function ($query) {
+                    $query->where('status', 1)
+                        ->whereNotNull('sale_price')
+                        ->where('sale_price', '>', 0)
+                        ->whereColumn('sale_price', '<', 'price');
+                }
+            ])
+            ->latest()
+            ->take(8)
+            ->get();
+
         return view('frontend.home', compact(
             'categories',
-            'latestProducts'
+            'latestProducts',
+            'bestSellerProducts',
+            'hotDeals'
         ));
     }
+
 
     // Shop Page
     public function shop(Request $request)

@@ -40,6 +40,7 @@ Route::post('/cart/remove', [FrontendController::class, 'removeFromCart'])
 // Product Details Page
 Route::get('/product/{id}', [FrontendController::class, 'show'])->name('product.details');
 
+
 // Admin Routes (Login Required)
 Route::middleware([
     'auth:sanctum',
@@ -117,18 +118,31 @@ Route::middleware([
     // Sales Report
     Route::get('/admin/reports/sales', [SalesReportController::class, 'index'])
         ->name('admin.reports.sales');
+
     Route::get('/admin/reports/sales/export', [SalesReportController::class, 'export'])
         ->name('admin.reports.sales.export');
+
     Route::get('/admin/reports/sales/print', [SalesReportController::class, 'printReport'])
         ->name('admin.reports.sales.print');
+
+    // Profit & Loss Report
     Route::get('/admin/profit-loss', [SalesReportController::class, 'profitLoss'])
         ->name('admin.reports.profit-loss');
+
+    Route::get('/admin/profit-loss/print', [SalesReportController::class, 'printProfitLoss'])
+        ->name('admin.reports.profit-loss.print');
+
+    // Profit & Loss CSV Export
+    Route::get('/admin/profit-loss/export', [SalesReportController::class, 'exportProfitLoss'])
+        ->name('admin.reports.profit-loss.export');
 
     // Expense Management
     Route::get('/admin/expenses/export', [ExpenseController::class, 'export'])
         ->name('admin.expenses.export');
+
     Route::get('/admin/expenses/print', [ExpenseController::class, 'print'])
         ->name('admin.expenses.print');
+
     Route::resource('/admin/expenses', ExpenseController::class)
         ->names('admin.expenses');
 

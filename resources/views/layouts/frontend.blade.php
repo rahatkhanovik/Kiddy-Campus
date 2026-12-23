@@ -7,12 +7,14 @@
 
     <title>@yield('title', 'Kiddy Campus')</title>
 
-    <!-- Google Font -->
+    {{-- Google Fonts --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Ogani CSS -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fredoka:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    {{-- Ogani CSS --}}
     <link rel="stylesheet" href="{{ asset('ogani/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('ogani/css/elegant-icons.css') }}">
     <link rel="stylesheet" href="{{ asset('ogani/css/nice-select.css') }}">
@@ -21,132 +23,298 @@
     <link rel="stylesheet" href="{{ asset('ogani/css/slicknav.min.css') }}">
     <link rel="stylesheet" href="{{ asset('ogani/css/style.css') }}">
 
-    <!-- Custom CSS -->
     <style>
 
-        /* Kiddy Campus Logo */
-        .header__logo a,
-        .humberger__menu__logo a {
-            font-family: 'Fredoka', sans-serif !important;
-            font-size: 38px !important;
-            font-weight: 600 !important;
-            color: #E99A36 !important;
-            letter-spacing: -1px;
-            text-decoration: none !important;
-            transition: 0.3s ease;
+        body {
+            font-family: 'DM Sans', sans-serif;
+            color: #252525;
+            background: #ffffff;
         }
 
-        .header__logo a:hover,
-        .humberger__menu__logo a:hover {
-            color: #80B435 !important;
+        a {
+            text-decoration: none;
         }
 
-        .header__top__left ul li {
-            font-size: 13px;
+        /* Top Welcome Bar */
+
+        .kc-topbar {
+            background: #f7f7f7;
+            border-bottom: 1px solid #eeeeee;
+            padding: 9px 0;
+            font-size: 12px;
+            color: #555555;
         }
 
-        .header__menu ul li a {
-            font-weight: 600;
-        }
-
-        .main-content {
-            min-height: 500px;
-        }
-
-        /* Custom Shopping Cart */
-        .header__cart {
+        .kc-topbar .container {
             display: flex;
-            justify-content: flex-end;
+            justify-content: space-between;
             align-items: center;
         }
 
-        .custom-cart {
-            display: inline-flex;
+
+        /* Main Header */
+
+        .kc-header {
+            background: #ffffff;
+            position: relative;
+            z-index: 100;
+            border-bottom: 1px solid #f2f2f2;
+        }
+
+        .kc-header-inner {
+            min-height: 85px;
+            display: flex;
             align-items: center;
-            gap: 12px;
-            text-decoration: none !important;
-            padding: 8px 12px;
-            border-radius: 10px;
-            transition: all 0.3s ease;
+            justify-content: space-between;
+            gap: 25px;
         }
 
-        .custom-cart:hover {
-            background-color: #f5f8ef;
+
+        /* Logo */
+
+        .kc-logo {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 31px;
+            font-weight: 600;
+            letter-spacing: -1px;
+            color: #e99a36 !important;
+            white-space: nowrap;
         }
 
-        .cart-icon {
-            width: 44px;
-            height: 44px;
-            background-color: #80B435;
+        .kc-logo span {
+            color: #80b435;
+        }
+
+
+        /* Navigation */
+
+        .kc-nav {
+            display: flex;
+            align-items: center;
+            gap: 34px;
+        }
+
+        .kc-nav a {
+            font-size: 13px;
+            font-weight: 700;
+            color: #252525;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+
+        .kc-nav a:hover,
+        .kc-nav a.active {
+            color: #80b435;
+        }
+
+
+        /* Header Actions */
+
+        .kc-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .kc-search-link {
+            font-size: 21px;
+            color: #252525;
+        }
+
+        .kc-search-link:hover {
+            color: #80b435;
+        }
+
+        .kc-cart {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #252525;
+        }
+
+        .kc-cart-icon {
+            width: 42px;
+            height: 42px;
+            background: #80b435;
             color: #ffffff;
             border-radius: 50%;
             display: flex;
-            align-items: center;
             justify-content: center;
-            font-size: 20px;
-            transition: all 0.3s ease;
+            align-items: center;
+            font-size: 19px;
         }
 
-        .custom-cart:hover .cart-icon {
-            background-color: #E99A36;
-            transform: scale(1.08);
-        }
-
-        .cart-text {
+        .kc-cart-text {
             display: flex;
             flex-direction: column;
             line-height: 1.4;
         }
 
-        .cart-text strong {
-            color: #222222;
-            font-size: 15px;
-            font-weight: 600;
+        .kc-cart-text strong {
+            font-size: 13px;
+            color: #252525;
         }
 
-        .cart-text small {
-            color: #888888;
-            font-size: 11px;
+        .kc-cart-text small {
+            font-size: 10px;
+            color: #999999;
         }
+
+
+        /* Mobile Navigation */
+
+        .kc-mobile-toggle {
+            display: none;
+            border: 0;
+            background: transparent;
+            font-size: 25px;
+            color: #252525;
+        }
+
+        .kc-mobile-nav {
+            display: none;
+            padding: 15px 0;
+            border-top: 1px solid #eeeeee;
+        }
+
+        .kc-mobile-nav a {
+            display: block;
+            padding: 10px 0;
+            font-size: 13px;
+            font-weight: 600;
+            color: #252525;
+            text-transform: uppercase;
+        }
+
+        .kc-mobile-nav a:hover {
+            color: #80b435;
+        }
+
+
+        /* Main Content */
+
+        .main-content {
+            min-height: 450px;
+        }
+
 
         /* Footer */
-        .site-footer {
-            background-color: #252525;
-            color: #ffffff;
-            padding: 40px 0 20px;
+
+        .kc-footer {
+            background: #f7f7f9;
+            padding: 55px 0 20px;
+            margin-top: 30px;
         }
 
-        .site-footer a {
-            color: #dddddd;
-            text-decoration: none;
+        .kc-footer-logo {
+            margin-bottom: 15px;
         }
 
-        .site-footer a:hover {
-            color: #f28c28;
+        .kc-footer-logo a {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 27px;
+            font-weight: 600;
+            color: #e99a36;
         }
 
-        .footer-bottom {
-            border-top: 1px solid #444444;
-            margin-top: 25px;
-            padding-top: 18px;
+        .kc-footer p {
+            font-size: 13px;
+            color: #777777;
+            line-height: 1.8;
         }
 
-        /* Responsive Design */
-        @media (max-width: 767px) {
+        .kc-footer h6 {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #252525;
+        }
 
-            .header__logo a,
-            .humberger__menu__logo a {
-                font-size: 28px !important;
+        .kc-footer ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .kc-footer ul li {
+            margin-bottom: 10px;
+        }
+
+        .kc-footer ul li a {
+            font-size: 12px;
+            color: #777777;
+            transition: 0.3s;
+        }
+
+        .kc-footer ul li a:hover {
+            color: #80b435;
+        }
+
+        .kc-footer-bottom {
+            border-top: 1px solid #e7e7e7;
+            margin-top: 35px;
+            padding-top: 20px;
+        }
+
+        .kc-footer-bottom p {
+            margin: 0;
+            font-size: 12px;
+        }
+
+
+        /* Responsive */
+
+        @media (max-width: 991px) {
+
+            .kc-header-inner {
+                min-height: 75px;
             }
 
-            .header__cart {
-                justify-content: flex-start;
+            .kc-nav {
+                display: none;
             }
 
-            .cart-icon {
-                width: 38px;
-                height: 38px;
-                font-size: 18px;
+            .kc-mobile-toggle {
+                display: block;
+            }
+
+            .kc-mobile-nav.show {
+                display: block;
+            }
+
+        }
+
+        @media (max-width: 575px) {
+
+            .kc-topbar .container {
+                justify-content: center;
+                text-align: center;
+            }
+
+            .kc-topbar .kc-topbar-right {
+                display: none;
+            }
+
+            .kc-logo {
+                font-size: 24px;
+            }
+
+            .kc-header-actions {
+                gap: 12px;
+            }
+
+            .kc-cart-text {
+                display: none;
+            }
+
+            .kc-cart-icon {
+                width: 37px;
+                height: 37px;
+            }
+
+            .kc-footer {
+                padding-top: 35px;
             }
 
         }
@@ -154,267 +322,243 @@
     </style>
 
     @stack('styles')
+
 </head>
 
 <body>
 
-<!-- Mobile Menu -->
-<div class="humberger__menu__overlay"></div>
-
-<div class="humberger__menu__wrapper">
-
-    <div class="humberger__menu__logo">
-        <a href="{{ route('home') }}">Kiddy Campus</a>
-    </div>
-
-    <nav class="humberger__menu__nav mobile-menu">
-        <ul>
-            <li>
-                <a href="{{ route('home') }}">Home</a>
-            </li>
-            <li>
-                <a href="{{ route('shop') }}">Shop</a>
-            </li>
-            <li>
-                <a href="{{ url('/about') }}">About Us</a>
-            </li>
-            <li>
-                <a href="{{ url('/contact') }}">Contact</a>
-            </li>
-        </ul>
-    </nav>
-
-    <div id="mobile-menu-wrap"></div>
-
-</div>
-<!-- Mobile Menu End -->
-
-
-<!-- Header Section -->
-<header class="header">
-
-    <!-- Top Bar -->
-    <div class="header__top">
-        <div class="container">
-            <div class="row">
-
-                <div class="col-lg-12 col-md-12">
-                    <div class="header__top__left">
-                        <ul>
-                            <li>
-                                Welcome to Kiddy Campus!
-                            </li>
-                            <li>
-                                Shop the best products for your little ones.
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </div>
-
-    <!-- Main Header -->
+{{-- Top Welcome Bar --}}
+<div class="kc-topbar">
     <div class="container">
-        <div class="row align-items-center">
 
-            <!-- Logo -->
-            <div class="col-lg-3 col-md-3">
-                <div class="header__logo">
-                    <a href="{{ route('home') }}" class="kiddy-logo">
-                        Kiddy Campus
-                    </a>
-                </div>
+        <div>
+            Welcome to Kiddy Campus!
+        </div>
+
+        <div class="kc-topbar-right">
+            Shop the best products for your little ones.
+        </div>
+
+    </div>
+</div>
+
+
+{{-- Main Header --}}
+<header class="kc-header">
+
+    <div class="container">
+
+        <div class="kc-header-inner">
+
+            {{-- Logo --}}
+            <div>
+                <a href="{{ route('home') }}" class="kc-logo">
+                    Kiddy <span>Campus</span>
+                </a>
             </div>
 
-            <!-- Navigation -->
-            <div class="col-lg-6 col-md-6">
-                <nav class="header__menu">
-                    <ul>
-                        <li class="{{ request()->routeIs('home') ? 'active' : '' }}">
-                            <a href="{{ route('home') }}">Home</a>
-                        </li>
 
-                        <li class="{{ request()->routeIs('shop') ? 'active' : '' }}">
-                            <a href="{{ route('shop') }}">Shop</a>
-                        </li>
+            {{-- Desktop Navigation --}}
+            <nav class="kc-nav">
 
-                        <li>
-                            <a href="{{ url('/about') }}">About Us</a>
-                        </li>
+                <a href="{{ route('home') }}"
+                   class="{{ request()->routeIs('home') ? 'active' : '' }}">
+                    Home
+                </a>
 
-                        <li>
-                            <a href="{{ url('/contact') }}">Contact</a>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
+                <a href="{{ route('shop') }}"
+                   class="{{ request()->routeIs('shop') ? 'active' : '' }}">
+                    Shop
+                </a>
 
-            <!-- Shopping Cart -->
-            <div class="col-lg-3 col-md-3">
-                <div class="header__cart">
+                <a href="{{ url('/about') }}">
+                    About Us
+                </a>
 
-                    <a href="{{ url('/cart') }}" class="custom-cart">
+                <a href="{{ url('/contact') }}">
+                    Contact
+                </a>
 
-                        <span class="cart-icon">
+            </nav>
+
+
+            {{-- Header Actions --}}
+            <div class="kc-header-actions">
+
+                <a href="{{ route('shop') }}"
+                   class="kc-search-link"
+                   title="Search Products">
+                    <i class="icon_search"></i>
+                </a>
+
+                <a href="{{ route('cart') }}" class="kc-cart">
+
+                        <span class="kc-cart-icon">
                             <i class="icon_bag_alt"></i>
                         </span>
 
-                        <span class="cart-text">
+                    <span class="kc-cart-text">
                             <strong>My Cart</strong>
                             <small>View your cart</small>
                         </span>
 
-                    </a>
+                </a>
 
-                </div>
+                {{-- Mobile Menu Button --}}
+                <button type="button"
+                        class="kc-mobile-toggle"
+                        id="kcMobileToggle"
+                        aria-label="Open navigation">
+                    <i class="fa fa-bars"></i>
+                </button>
+
             </div>
 
         </div>
 
-        <!-- Mobile Menu Button -->
-        <div class="humberger__open">
-            <span class="icon_menu"></span>
+
+        {{-- Mobile Navigation --}}
+        <div class="kc-mobile-nav" id="kcMobileNav">
+
+            <a href="{{ route('home') }}">Home</a>
+            <a href="{{ route('shop') }}">Shop</a>
+            <a href="{{ url('/about') }}">About Us</a>
+            <a href="{{ url('/contact') }}">Contact</a>
+
         </div>
 
     </div>
+
 </header>
-<!-- Header Section End -->
 
 
-<!-- Main Content -->
+{{-- Main Content --}}
 <main class="main-content">
+
     @yield('body')
+
 </main>
 
 
-<!-- Footer Section Begin -->
-<footer class="footer spad">
+{{-- Footer --}}
+<footer class="kc-footer">
+
     <div class="container">
 
         <div class="row">
 
-            <!-- About Kiddy Campus -->
-            <div class="col-lg-3 col-md-6 col-sm-6">
-                <div class="footer__about">
+            {{-- About --}}
+            <div class="col-lg-3 col-md-6 mb-4">
 
-                    <div class="footer__about__logo">
-                        <a href="{{ route('home') }}" class="kiddy-logo">
-                            Kiddy Campus
-                        </a>
-                    </div>
-
-                    <p>
-                        Making childhood more colorful with quality
-                        clothes, toys, shoes and accessories.
-                    </p>
-
+                <div class="kc-footer-logo">
+                    <a href="{{ route('home') }}">
+                        Kiddy Campus
+                    </a>
                 </div>
+
+                <p>
+                    Making childhood more colorful with quality
+                    clothes, toys, shoes and accessories.
+                </p>
+
             </div>
 
 
-            <!-- Useful Links -->
-            <div class="col-lg-4 col-md-6 col-sm-6 offset-lg-1">
-                <div class="footer__widget">
+            {{-- Useful Links --}}
+            <div class="col-lg-3 col-md-6 mb-4">
 
-                    <h6>Useful Links</h6>
+                <h6>Useful Links</h6>
 
-                    <ul>
-                        <li>
-                            <a href="{{ route('home') }}">Home</a>
-                        </li>
+                <ul>
+                    <li>
+                        <a href="{{ route('home') }}">Home</a>
+                    </li>
 
-                        <li>
-                            <a href="{{ route('shop') }}">Shop</a>
-                        </li>
+                    <li>
+                        <a href="{{ route('shop') }}">Shop</a>
+                    </li>
 
-                        <li>
-                            <a href="{{ url('/about') }}">About Us</a>
-                        </li>
-                    </ul>
+                    <li>
+                        <a href="{{ url('/about') }}">About Us</a>
+                    </li>
 
-                    <ul>
-                        <li>
-                            <a href="{{ url('/contact') }}">Contact Us</a>
-                        </li>
+                    <li>
+                        <a href="{{ url('/contact') }}">Contact Us</a>
+                    </li>
+                </ul>
 
-                        <li>
-                            <a href="#">Privacy Policy</a>
-                        </li>
-
-                        <li>
-                            <a href="#">Terms & Conditions</a>
-                        </li>
-                    </ul>
-
-                </div>
             </div>
 
 
-            <!-- Newsletter -->
-            <div class="col-lg-4 col-md-12">
-                <div class="footer__widget">
+            {{-- Customer Support --}}
+            <div class="col-lg-3 col-md-6 mb-4">
 
-                    <h6>Join Our Newsletter Now</h6>
+                <h6>Customer Support</h6>
 
-                    <p>
-                        Get updates about our latest products
-                        and special offers.
-                    </p>
+                <ul>
+                    <li>
+                        <a href="{{ url('/contact') }}">Contact Us</a>
+                    </li>
 
-                    <form action="#">
-                        <input
-                            type="email"
-                            placeholder="Enter your email"
-                        >
+                    <li>
+                        <a href="#">Privacy Policy</a>
+                    </li>
 
-                        <button type="submit" class="site-btn">
-                            Subscribe
-                        </button>
-                    </form>
+                    <li>
+                        <a href="#">Terms & Conditions</a>
+                    </li>
+                </ul>
 
-                </div>
+            </div>
+
+
+            {{-- Brand Message --}}
+            <div class="col-lg-3 col-md-6 mb-4">
+
+                <h6>Made for Little Ones</h6>
+
+                <p>
+                    Discover adorable clothes, toys, shoes
+                    and everyday essentials for your children.
+                </p>
+
             </div>
 
         </div>
 
 
-        <!-- Copyright -->
-        <div class="row">
-            <div class="col-lg-12">
+        {{-- Copyright --}}
+        <div class="kc-footer-bottom">
 
-                <div class="footer__copyright">
+            <div class="row align-items-center">
 
-                    <div class="footer__copyright__text">
-                        <p>
-                            &copy; {{ date('Y') }} Kiddy Campus.
-                            All Rights Reserved.
-                            | Template by
-                            <a href="https://colorlib.com" target="_blank">
-                                Colorlib
-                            </a>
-                        </p>
-                    </div>
+                <div class="col-md-8">
 
-                    <div class="footer__copyright__payment">
-                        <img
-                            src="{{ asset('ogani/img/payment-item.png') }}"
-                            alt="Payment Methods"
-                        >
-                    </div>
+                    <p>
+                        &copy; {{ date('Y') }} Kiddy Campus.
+                        All Rights Reserved.
+                    </p>
+
+                </div>
+
+                <div class="col-md-4 text-md-right">
+
+                    <p>
+                        Made with care for little ones.
+                    </p>
 
                 </div>
 
             </div>
+
         </div>
 
     </div>
+
 </footer>
-<!-- Footer Section End -->
 
 
-<!-- Ogani JavaScript Plugins -->
+{{-- JavaScript --}}
 <script src="{{ asset('ogani/js/jquery-3.3.1.min.js') }}"></script>
 <script src="{{ asset('ogani/js/bootstrap.min.js') }}"></script>
 <script src="{{ asset('ogani/js/jquery.nice-select.min.js') }}"></script>
@@ -423,6 +567,25 @@
 <script src="{{ asset('ogani/js/mixitup.min.js') }}"></script>
 <script src="{{ asset('ogani/js/owl.carousel.min.js') }}"></script>
 <script src="{{ asset('ogani/js/main.js') }}"></script>
+
+
+{{-- Mobile Menu Script --}}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const toggle = document.getElementById('kcMobileToggle');
+        const menu = document.getElementById('kcMobileNav');
+
+        if (toggle && menu) {
+
+            toggle.addEventListener('click', function () {
+                menu.classList.toggle('show');
+            });
+
+        }
+
+    });
+</script>
 
 @stack('scripts')
 

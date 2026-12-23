@@ -7,11 +7,20 @@
     <div class="container-fluid">
 
         {{-- Page Header --}}
-        <div class="row">
-            <div class="col-12">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h4 class="mb-0">Profit & Loss Report</h4>
-                </div>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="mb-0">Profit & Loss Report</h4>
+
+            <div>
+                <a href="{{ route('admin.reports.profit-loss.export', request()->query()) }}"
+                   class="btn btn-success me-2">
+                    <i class="bx bx-download"></i> Export CSV
+                </a>
+
+                <a href="{{ route('admin.reports.profit-loss.print', request()->query()) }}"
+                   target="_blank"
+                   class="btn btn-info">
+                    <i class="bx bx-printer"></i> Print Report
+                </a>
             </div>
         </div>
 
@@ -92,8 +101,8 @@
                         </h3>
 
                         <span class="badge {{ $netProfit >= 0 ? 'bg-success' : 'bg-danger' }}">
-                        {{ $profitStatus }}
-                    </span>
+                            {{ $profitStatus }}
+                        </span>
                     </div>
                 </div>
             </div>
