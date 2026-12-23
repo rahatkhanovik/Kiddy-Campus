@@ -51,7 +51,6 @@
             align-items: center;
         }
 
-
         /* Main Header */
 
         .kc-header {
@@ -69,7 +68,6 @@
             gap: 25px;
         }
 
-
         /* Logo */
 
         .kc-logo {
@@ -84,7 +82,6 @@
         .kc-logo span {
             color: #80b435;
         }
-
 
         /* Navigation */
 
@@ -107,7 +104,6 @@
         .kc-nav a.active {
             color: #80b435;
         }
-
 
         /* Header Actions */
 
@@ -161,6 +157,47 @@
             color: #999999;
         }
 
+        /* Account Navigation */
+
+        .kc-account-link {
+            font-size: 12px;
+            font-weight: 700;
+            color: #252525;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            transition: 0.3s;
+        }
+
+        .kc-account-link:hover {
+            color: #80b435;
+        }
+
+        .kc-register-link {
+            background: #80b435;
+            color: #ffffff !important;
+            padding: 11px 17px;
+            border-radius: 5px;
+            transition: 0.3s;
+        }
+
+        .kc-register-link:hover {
+            background: #6d9d2c;
+            color: #ffffff !important;
+        }
+
+        .kc-logout-form {
+            display: inline-flex;
+            margin: 0;
+        }
+
+        .kc-logout-button {
+            border: none;
+            background: transparent;
+            padding: 0;
+            cursor: pointer;
+            font-family: inherit;
+        }
 
         /* Mobile Navigation */
 
@@ -178,6 +215,10 @@
             border-top: 1px solid #eeeeee;
         }
 
+        .kc-mobile-nav.show {
+            display: block;
+        }
+
         .kc-mobile-nav a {
             display: block;
             padding: 10px 0;
@@ -191,13 +232,27 @@
             color: #80b435;
         }
 
+        .kc-mobile-nav .kc-logout-form {
+            display: block;
+            padding: 10px 0;
+        }
+
+        .kc-mobile-nav .kc-logout-button {
+            font-size: 13px;
+            font-weight: 600;
+            color: #252525;
+            text-transform: uppercase;
+        }
+
+        .kc-mobile-nav .kc-logout-button:hover {
+            color: #80b435;
+        }
 
         /* Main Content */
 
         .main-content {
             min-height: 450px;
         }
-
 
         /* Footer */
 
@@ -262,8 +317,21 @@
             font-size: 12px;
         }
 
-
         /* Responsive */
+
+        @media (max-width: 1199px) {
+            .kc-nav {
+                gap: 20px;
+            }
+
+            .kc-header-actions {
+                gap: 14px;
+            }
+
+            .kc-header-inner {
+                gap: 15px;
+            }
+        }
 
         @media (max-width: 991px) {
 
@@ -275,11 +343,11 @@
                 display: none;
             }
 
-            .kc-mobile-toggle {
-                display: block;
+            .kc-header-actions {
+                gap: 16px;
             }
 
-            .kc-mobile-nav.show {
+            .kc-mobile-toggle {
                 display: block;
             }
 
@@ -391,25 +459,80 @@
                     <i class="icon_search"></i>
                 </a>
 
+                {{-- Customer Account Navigation --}}
+
+                @guest
+
+                    @if(Route::has('login'))
+                        <a href="{{ route('login') }}" class="kc-account-link">
+                            Login
+                        </a>
+                    @endif
+
+                    @if(Route::has('register'))
+                        <a href="{{ route('register') }}"
+                           class="kc-account-link kc-register-link">
+                            Register
+                        </a>
+                    @endif
+
+                @else
+
+                    @if(auth()->user()->isAdmin())
+
+                        <a href="{{ route('dashboard') }}"
+                           class="kc-account-link">
+                            Admin Dashboard
+                        </a>
+
+                    @else
+
+                        <a href="{{ route('customer.account') }}"
+                           class="kc-account-link">
+                            My Account
+                        </a>
+
+                    @endif
+
+                    <form method="POST"
+                          action="{{ route('logout') }}"
+                          class="kc-logout-form">
+
+                        @csrf
+
+                        <button type="submit"
+                                class="kc-account-link kc-logout-button">
+                            Logout
+                        </button>
+
+                    </form>
+
+                @endguest
+
+
+                {{-- Cart --}}
                 <a href="{{ route('cart') }}" class="kc-cart">
 
-                        <span class="kc-cart-icon">
-                            <i class="icon_bag_alt"></i>
-                        </span>
+                    <span class="kc-cart-icon">
+                        <i class="icon_bag_alt"></i>
+                    </span>
 
                     <span class="kc-cart-text">
-                            <strong>My Cart</strong>
-                            <small>View your cart</small>
-                        </span>
+                        <strong>My Cart</strong>
+                        <small>View your cart</small>
+                    </span>
 
                 </a>
+
 
                 {{-- Mobile Menu Button --}}
                 <button type="button"
                         class="kc-mobile-toggle"
                         id="kcMobileToggle"
                         aria-label="Open navigation">
+
                     <i class="fa fa-bars"></i>
+
                 </button>
 
             </div>
@@ -424,6 +547,51 @@
             <a href="{{ route('shop') }}">Shop</a>
             <a href="{{ url('/about') }}">About Us</a>
             <a href="{{ url('/contact') }}">Contact</a>
+
+            <hr>
+
+            {{-- Mobile Customer Account Navigation --}}
+
+            @guest
+
+                @if(Route::has('login'))
+                    <a href="{{ route('login') }}">Login</a>
+                @endif
+
+                @if(Route::has('register'))
+                    <a href="{{ route('register') }}">Register</a>
+                @endif
+
+            @else
+
+                @if(auth()->user()->isAdmin())
+
+                    <a href="{{ route('dashboard') }}">
+                        Admin Dashboard
+                    </a>
+
+                @else
+
+                    <a href="{{ route('customer.account') }}">
+                        My Account
+                    </a>
+
+                @endif
+
+                <form method="POST"
+                      action="{{ route('logout') }}"
+                      class="kc-logout-form">
+
+                    @csrf
+
+                    <button type="submit"
+                            class="kc-logout-button">
+                        Logout
+                    </button>
+
+                </form>
+
+            @endguest
 
         </div>
 
@@ -507,6 +675,35 @@
                     <li>
                         <a href="#">Terms & Conditions</a>
                     </li>
+
+                    @auth
+                        @if(auth()->user()->isAdmin())
+                            <li>
+                                <a href="{{ route('dashboard') }}">
+                                    Admin Dashboard
+                                </a>
+                            </li>
+                        @else
+                            <li>
+                                <a href="{{ route('customer.account') }}">
+                                    My Account
+                                </a>
+                            </li>
+                        @endif
+                    @else
+                        @if(Route::has('login'))
+                            <li>
+                                <a href="{{ route('login') }}">Login</a>
+                            </li>
+                        @endif
+
+                        @if(Route::has('register'))
+                            <li>
+                                <a href="{{ route('register') }}">Register</a>
+                            </li>
+                        @endif
+                    @endauth
+
                 </ul>
 
             </div>

@@ -12,45 +12,65 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SalesReportController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\CustomerAccountController;
 
+
+// ==========================================
 // Customer Frontend Routes
+// ==========================================
+
 Route::get('/', [FrontendController::class, 'home'])->name('home');
+
 Route::get('/shop', [FrontendController::class, 'shop'])->name('shop');
+
 
 // Shopping Cart Routes
 Route::post('/cart/add', [FrontendController::class, 'addToCart'])->name('cart.add');
+
 Route::get('/cart', [FrontendController::class, 'cart'])->name('cart');
+
 
 // Checkout Routes
 Route::get('/checkout', [FrontendController::class, 'checkout'])->name('checkout');
+
 Route::post('/checkout', [FrontendController::class, 'placeOrder'])->name('checkout.place');
+
 
 // Order Confirmation Route
 Route::get('/order-success/{order_number}', [FrontendController::class, 'orderSuccess'])
     ->name('order.success');
 
+
 // Update Cart Quantity
 Route::post('/cart/update', [FrontendController::class, 'updateCart'])
     ->name('cart.update');
+
 
 // Remove Product from Cart
 Route::post('/cart/remove', [FrontendController::class, 'removeFromCart'])
     ->name('cart.remove');
 
+
 // Product Details Page
-Route::get('/product/{id}', [FrontendController::class, 'show'])->name('product.details');
+Route::get('/product/{id}', [FrontendController::class, 'show'])
+    ->name('product.details');
 
 
-// Admin Routes (Login Required)
+// ==========================================
+// Admin Routes (Admin Login Required)
+// ==========================================
+
 Route::middleware([
     'auth:sanctum',
     config('jetstream.auth_session'),
     'verified',
+    'admin',
 ])->group(function () {
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
+
 
     // Category
     Route::get('/admin/category/', [categoryController::class, 'index'])->name('category');
@@ -60,6 +80,7 @@ Route::middleware([
     Route::post('/admin/category/update/{id}', [categoryController::class, 'update'])->name('category.update');
     Route::post('/admin/category/destroy/{id}', [categoryController::class, 'destroy'])->name('category.destroy');
 
+
     // Brand
     Route::get('/admin/brand/', [brandController::class, 'index'])->name('brand');
     Route::get('/admin/brand/create', [brandController::class, 'create'])->name('brand.create');
@@ -67,6 +88,7 @@ Route::middleware([
     Route::get('/admin/brand/edit/{id}', [brandController::class, 'edit'])->name('brand.edit');
     Route::post('/admin/brand/update/{id}', [brandController::class, 'update'])->name('brand.update');
     Route::post('/admin/brand/destroy/{id}', [brandController::class, 'destroy'])->name('brand.destroy');
+
 
     // Product
     Route::get('/admin/product/', [productController::class, 'index'])->name('product');
@@ -76,6 +98,7 @@ Route::middleware([
     Route::post('/admin/product/update/{id}', [productController::class, 'update'])->name('product.update');
     Route::post('/admin/product/destroy/{id}', [productController::class, 'destroy'])->name('product.destroy');
 
+
     // Product Attributes
     Route::get('/admin/product-attribute/', [ProductAttributeController::class, 'index'])->name('product.attribute');
     Route::get('/admin/product-attribute/create', [ProductAttributeController::class, 'create'])->name('product.attribute.create');
@@ -83,6 +106,7 @@ Route::middleware([
     Route::get('/admin/product-attribute/edit/{id}', [ProductAttributeController::class, 'edit'])->name('product.attribute.edit');
     Route::post('/admin/product-attribute/update/{id}', [ProductAttributeController::class, 'update'])->name('product.attribute.update');
     Route::post('/admin/product-attribute/destroy/{id}', [ProductAttributeController::class, 'destroy'])->name('product.attribute.destroy');
+
 
     // Product Variants
     Route::get('/admin/product/{product_id}/variants', [ProductVariantController::class, 'index'])->name('product.variant');
@@ -92,10 +116,12 @@ Route::middleware([
     Route::post('/admin/product-variant/update/{id}', [ProductVariantController::class, 'update'])->name('product.variant.update');
     Route::post('/admin/product-variant/destroy/{id}', [ProductVariantController::class, 'destroy'])->name('product.variant.destroy');
 
+
     // Update Product Variant Stock
     Route::post('/admin/product-variant/{id}/update-stock',
         [ProductVariantController::class, 'updateStock']
     )->name('product.variant.updateStock');
+
 
     // Order Management
     Route::get('/admin/orders', [OrderController::class, 'index'])
@@ -107,13 +133,14 @@ Route::middleware([
     Route::post('/admin/orders/{id}/update-status', [OrderController::class, 'updateStatus'])
         ->name('admin.orders.updateStatus');
 
+
     // Customer Management
     Route::get('/admin/customers', [CustomerController::class, 'index'])
         ->name('admin.customers.index');
 
-    // Customer Details
     Route::get('/admin/customers/{phone}', [CustomerController::class, 'show'])
         ->name('admin.customers.show');
+
 
     // Sales Report
     Route::get('/admin/reports/sales', [SalesReportController::class, 'index'])
@@ -125,6 +152,7 @@ Route::middleware([
     Route::get('/admin/reports/sales/print', [SalesReportController::class, 'printReport'])
         ->name('admin.reports.sales.print');
 
+
     // Profit & Loss Report
     Route::get('/admin/profit-loss', [SalesReportController::class, 'profitLoss'])
         ->name('admin.reports.profit-loss');
@@ -132,9 +160,9 @@ Route::middleware([
     Route::get('/admin/profit-loss/print', [SalesReportController::class, 'printProfitLoss'])
         ->name('admin.reports.profit-loss.print');
 
-    // Profit & Loss CSV Export
     Route::get('/admin/profit-loss/export', [SalesReportController::class, 'exportProfitLoss'])
         ->name('admin.reports.profit-loss.export');
+
 
     // Expense Management
     Route::get('/admin/expenses/export', [ExpenseController::class, 'export'])
@@ -145,5 +173,26 @@ Route::middleware([
 
     Route::resource('/admin/expenses', ExpenseController::class)
         ->names('admin.expenses');
+
+});
+
+
+// ==========================================
+// Customer Account Routes
+// ==========================================
+
+Route::middleware(['auth'])->group(function () {
+
+    // Customer Account Dashboard
+    Route::get('/my-account', [CustomerAccountController::class, 'index'])
+        ->name('customer.account');
+
+    // Customer My Orders
+    Route::get('/my-account/orders', [CustomerAccountController::class, 'orders'])
+        ->name('customer.orders');
+
+    // Customer Order Details
+    Route::get('/my-account/orders/{order_number}', [CustomerAccountController::class, 'orderDetails'])
+        ->name('customer.order.details');
 
 });

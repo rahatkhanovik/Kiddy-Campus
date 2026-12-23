@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Order extends Model
 {
     protected $fillable = [
+        'user_id',
         'customer_name',
         'phone',
         'email',
@@ -28,9 +30,15 @@ class Order extends Model
         'total' => 'decimal:2',
     ];
 
-    // One Order has many Order Items
+    // Order Items Relationship
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    // Customer Relationship
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

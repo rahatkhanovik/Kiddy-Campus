@@ -320,6 +320,7 @@ class FrontendController extends Controller
 
             // Create Order
             $order = Order::create([
+                'user_id' => auth()->id(),
                 'customer_name' => $validated['customer_name'],
                 'phone' => $validated['phone'],
                 'email' => $validated['email'] ?? null,
