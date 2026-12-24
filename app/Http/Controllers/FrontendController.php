@@ -14,8 +14,6 @@ use Illuminate\Validation\ValidationException;
 class FrontendController extends Controller
 {
     // Homepage
-
-// Homepage
     public function home()
     {
         // Get all active categories
@@ -134,6 +132,7 @@ class FrontendController extends Controller
         ));
     }
 
+
     // Product Details Page
     public function show($id)
     {
@@ -150,6 +149,7 @@ class FrontendController extends Controller
 
         return view('frontend.product-details', compact('product'));
     }
+
 
     // Add Product to Cart
     public function addToCart(Request $request)
@@ -196,6 +196,7 @@ class FrontendController extends Controller
             ->with('success', 'Product added to cart successfully!');
     }
 
+
     // Shopping Cart Page
     public function cart()
     {
@@ -204,12 +205,13 @@ class FrontendController extends Controller
         return view('frontend.cart', compact('cart'));
     }
 
+
     // Checkout Page
     public function checkout()
     {
         $cart = session()->get('cart', []);
 
-        // Cart empty হলে Cart Page-এ ফেরত পাঠাবে
+        // Redirect to cart if cart is empty
         if (empty($cart)) {
             return redirect()->route('cart')
                 ->with('error', 'Your cart is empty!');
@@ -220,8 +222,17 @@ class FrontendController extends Controller
             return $item['price'] * $item['quantity'];
         });
 
-        return view('frontend.checkout', compact('cart', 'subtotal'));
+        // Get logged-in customer information
+        // For guest customers, this will be null
+        $customer = auth()->user();
+
+        return view('frontend.checkout', compact(
+            'cart',
+            'subtotal',
+            'customer'
+        ));
     }
+
 
     // Update Cart Quantity
     public function updateCart(Request $request)
@@ -257,6 +268,7 @@ class FrontendController extends Controller
             ->with('success', 'Cart updated successfully!');
     }
 
+
     // Remove Product from Cart
     public function removeFromCart(Request $request)
     {
@@ -278,16 +290,26 @@ class FrontendController extends Controller
             ->with('success', 'Product removed from cart successfully!');
     }
 
+
     // Place Order
     public function placeOrder(Request $request)
     {
-        // Validate customer information
+        // Validate customer and payment information
         $validated = $request->validate([
+
             'customer_name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email|max:255',
             'address' => 'required|string',
             'order_notes' => 'nullable|string',
+
+            // Payment Method
+            'payment_method' => 'required|in:cod,bkash,nagad,bank_transfer',
+
+            // Online Payment Details
+            'payment_transaction_id' => 'required_unless:payment_method,cod|string|max:100',
+            'payment_sender_number' => 'required_unless:payment_method,cod|string|max:30',
+
         ]);
 
         // Get cart from session
@@ -309,18 +331,24 @@ class FrontendController extends Controller
         // Calculate total
         $total = $subtotal + $deliveryCharge;
 
+        // Selected Payment Method
+        $paymentMethod = $validated['payment_method'];
+
         // Save Order and Order Items inside a Database Transaction
         $order = DB::transaction(function () use (
             $validated,
             $cart,
             $subtotal,
             $deliveryCharge,
-            $total
+            $total,
+            $paymentMethod
         ) {
 
             // Create Order
             $order = Order::create([
+
                 'user_id' => auth()->id(),
+
                 'customer_name' => $validated['customer_name'],
                 'phone' => $validated['phone'],
                 'email' => $validated['email'] ?? null,
@@ -334,9 +362,24 @@ class FrontendController extends Controller
                 'delivery_charge' => $deliveryCharge,
                 'total' => $total,
 
-                'payment_method' => 'cod',
+                // Payment Information
+                'payment_method' => $paymentMethod,
                 'payment_status' => 'pending',
+
+                'payment_transaction_id' => $paymentMethod === 'cod'
+                    ? null
+                    : $validated['payment_transaction_id'],
+
+                'payment_sender_number' => $paymentMethod === 'cod'
+                    ? null
+                    : $validated['payment_sender_number'],
+
+                'payment_verified_at' => null,
+                'payment_admin_note' => null,
+
+                // Order Status
                 'status' => 'pending',
+
             ]);
 
             // Save Order Items and update stock
@@ -387,6 +430,7 @@ class FrontendController extends Controller
             'order_number' => $order->order_number
         ]);
     }
+
 
     // Order Success Page
     public function orderSuccess($order_number)

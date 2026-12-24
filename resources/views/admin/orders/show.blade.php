@@ -9,12 +9,14 @@
         <div class="row">
             <div class="col-12">
                 <div class="page-title-box d-flex justify-content-between">
+
                     <h4 class="font-size-18">Order Details</h4>
 
                     <a href="{{ route('admin.orders.index') }}"
                        class="btn btn-secondary btn-sm">
                         Back to Orders
                     </a>
+
                 </div>
             </div>
         </div>
@@ -25,99 +27,183 @@
             </div>
         @endif
 
+        @if(session('error'))
+            <div class="alert alert-danger">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <div class="row">
 
-            <!-- Customer Information -->
+            {{-- Customer Information --}}
             <div class="col-lg-6">
+
                 <div class="card">
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">Customer Information</h4>
 
-                        <p><strong>Name:</strong> {{ $order->customer_name }}</p>
+                        <p>
+                            <strong>Name:</strong>
+                            {{ $order->customer_name }}
+                        </p>
 
-                        <p><strong>Phone:</strong> {{ $order->phone }}</p>
+                        <p>
+                            <strong>Phone:</strong>
+                            {{ $order->phone }}
+                        </p>
 
-                        <p><strong>Email:</strong> {{ $order->email ?? 'Not provided' }}</p>
+                        <p>
+                            <strong>Email:</strong>
+                            {{ $order->email ?? 'Not provided' }}
+                        </p>
 
-                        <p><strong>Address:</strong> {{ $order->address }}</p>
+                        <p>
+                            <strong>Address:</strong>
+                            {{ $order->address }}
+                        </p>
 
-                        <p><strong>Order Notes:</strong> {{ $order->order_notes ?? 'None' }}</p>
+                        <p>
+                            <strong>Order Notes:</strong>
+                            {{ $order->order_notes ?? 'None' }}
+                        </p>
 
                     </div>
                 </div>
+
             </div>
 
-            <!-- Order Information -->
+            {{-- Order Information --}}
             <div class="col-lg-6">
+
                 <div class="card">
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">Order Information</h4>
 
-                        <p><strong>Order Number:</strong> {{ $order->order_number }}</p>
+                        <p>
+                            <strong>Order Number:</strong>
+                            {{ $order->order_number }}
+                        </p>
 
-                        <p><strong>Order Date:</strong> {{ $order->created_at->format('d M Y, h:i A') }}</p>
+                        <p>
+                            <strong>Order Date:</strong>
+                            {{ $order->created_at->format('d M Y, h:i A') }}
+                        </p>
 
-                        <p><strong>Payment Method:</strong> {{ strtoupper($order->payment_method) }}</p>
+                        <p>
+                            <strong>Payment Method:</strong>
+                            {{ strtoupper($order->payment_method) }}
+                        </p>
 
-                        <p><strong>Payment Status:</strong> {{ ucfirst($order->payment_status) }}</p>
+                        <p>
+                            <strong>Payment Status:</strong>
+                            {{ ucfirst($order->payment_status) }}
+                        </p>
 
+                        {{-- Order Status Badge --}}
                         <p>
                             <strong>Order Status:</strong>
 
-                            {{ ucfirst($order->status) }}
+                            @php
+                                $statusColors = [
+                                    'pending' => 'warning',
+                                    'processing' => 'info',
+                                    'shipped' => 'primary',
+                                    'delivered' => 'success',
+                                    'cancelled' => 'danger',
+                                ];
+                            @endphp
+
+                            <span class="badge badge-{{ $statusColors[$order->status] ?? 'secondary' }}">
+                                {{ ucfirst($order->status) }}
+                            </span>
+
                         </p>
 
                         <hr>
 
-                        <form action="{{ route('admin.orders.updateStatus', $order->id) }}"
-                              method="POST">
+                        {{-- Cancelled Order Protection --}}
+                        @if($order->status === 'cancelled')
 
-                            @csrf
+                            <div class="alert alert-danger mb-0">
 
-                            <div class="form-group">
-                                <label><strong>Update Order Status</strong></label>
+                                <h5>
+                                    <i class="fas fa-ban"></i>
+                                    Order Cancelled
+                                </h5>
 
-                                <select name="status" class="form-control" required>
+                                <p class="mb-0">
+                                    This order has been cancelled.
+                                    Its status can no longer be changed.
+                                </p>
 
-                                    <option value="pending" {{ $order->status == 'pending' ? 'selected' : '' }}>
-                                        Pending
-                                    </option>
-
-                                    <option value="processing" {{ $order->status == 'processing' ? 'selected' : '' }}>
-                                        Processing
-                                    </option>
-
-                                    <option value="shipped" {{ $order->status == 'shipped' ? 'selected' : '' }}>
-                                        Shipped
-                                    </option>
-
-                                    <option value="delivered" {{ $order->status == 'delivered' ? 'selected' : '' }}>
-                                        Delivered
-                                    </option>
-
-                                    <option value="cancelled" {{ $order->status == 'cancelled' ? 'selected' : '' }}>
-                                        Cancelled
-                                    </option>
-
-                                </select>
                             </div>
 
-                            <button type="submit" class="btn btn-primary">
-                                Update Status
-                            </button>
+                        @else
 
-                        </form>
+                            {{-- Update Order Status --}}
+                            <form action="{{ route('admin.orders.updateStatus', $order->id) }}"
+                                  method="POST">
+
+                                @csrf
+
+                                <div class="form-group">
+
+                                    <label>
+                                        <strong>Update Order Status</strong>
+                                    </label>
+
+                                    <select name="status" class="form-control" required>
+
+                                        <option value="pending"
+                                            {{ $order->status == 'pending' ? 'selected' : '' }}>
+                                            Pending
+                                        </option>
+
+                                        <option value="processing"
+                                            {{ $order->status == 'processing' ? 'selected' : '' }}>
+                                            Processing
+                                        </option>
+
+                                        <option value="shipped"
+                                            {{ $order->status == 'shipped' ? 'selected' : '' }}>
+                                            Shipped
+                                        </option>
+
+                                        <option value="delivered"
+                                            {{ $order->status == 'delivered' ? 'selected' : '' }}>
+                                            Delivered
+                                        </option>
+
+                                        <option value="cancelled"
+                                            {{ $order->status == 'cancelled' ? 'selected' : '' }}>
+                                            Cancelled
+                                        </option>
+
+                                    </select>
+
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i>
+                                    Update Status
+                                </button>
+
+                            </form>
+
+                        @endif
 
                     </div>
                 </div>
+
             </div>
 
         </div>
 
-        <!-- Ordered Products -->
+        {{-- Ordered Products --}}
         <div class="row">
+
             <div class="col-12">
 
                 <div class="card">
@@ -130,6 +216,7 @@
                             <table class="table table-bordered">
 
                                 <thead class="thead-light">
+
                                 <tr>
                                     <th>#</th>
                                     <th>Product Name</th>
@@ -138,6 +225,7 @@
                                     <th>Quantity</th>
                                     <th>Total</th>
                                 </tr>
+
                                 </thead>
 
                                 <tbody>
@@ -145,6 +233,7 @@
                                 @forelse($order->items as $item)
 
                                     <tr>
+
                                         <td>{{ $loop->iteration }}</td>
 
                                         <td>{{ $item->product_name }}</td>
@@ -160,6 +249,7 @@
                                         <td>
                                             ৳{{ number_format($item->total, 2) }}
                                         </td>
+
                                     </tr>
 
                                 @empty
@@ -178,6 +268,7 @@
 
                         </div>
 
+                        {{-- Order Total --}}
                         <div class="text-right mt-4">
 
                             <p>
@@ -201,6 +292,7 @@
                 </div>
 
             </div>
+
         </div>
 
     </div>

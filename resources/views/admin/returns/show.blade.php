@@ -1,0 +1,478 @@
+@extends('layouts.app')
+
+@section('title', 'Return Request Details')
+
+@section('body')
+
+    <div class="container-fluid">
+
+        <div class="row">
+            <div class="col-12">
+
+                <div class="page-title-box d-flex justify-content-between">
+
+                    <h4 class="font-size-18">Return Request Details</h4>
+
+                    <a href="{{ route('admin.returns.index') }}"
+                       class="btn btn-secondary btn-sm">
+                        Back to Return Requests
+                    </a>
+
+                </div>
+
+            </div>
+        </div>
+
+        {{-- Success Message --}}
+        @if(session('success'))
+            <div class="alert alert-success">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        {{-- Error Message --}}
+        @if(session('error'))
+            <div class="alert alert-danger">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        {{-- Validation Errors --}}
+        @if($errors->any())
+            <div class="alert alert-danger">
+                <strong>Please fix the following errors:</strong>
+                <ul class="mb-0 mt-2">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <div class="row">
+
+            {{-- Customer Information --}}
+            <div class="col-lg-6">
+
+                <div class="card">
+                    <div class="card-body">
+
+                        <h4 class="card-title mb-4">Customer Information</h4>
+
+                        <p>
+                            <strong>Name:</strong>
+                            {{ $return->user->name ?? $return->order->customer_name ?? 'N/A' }}
+                        </p>
+
+                        <p>
+                            <strong>Phone:</strong>
+                            {{ $return->user->phone ?? $return->order->phone ?? 'N/A' }}
+                        </p>
+
+                        <p>
+                            <strong>Email:</strong>
+                            {{ $return->order->email ?? 'Not provided' }}
+                        </p>
+
+                        <p>
+                            <strong>Address:</strong>
+                            {{ $return->order->address ?? 'N/A' }}
+                        </p>
+
+                    </div>
+                </div>
+
+            </div>
+
+            {{-- Order Information --}}
+            <div class="col-lg-6">
+
+                <div class="card">
+                    <div class="card-body">
+
+                        <h4 class="card-title mb-4">Order Information</h4>
+
+                        <p>
+                            <strong>Order Number:</strong>
+                            {{ $return->order->order_number ?? 'N/A' }}
+                        </p>
+
+                        <p>
+                            <strong>Order Date:</strong>
+                            {{ $return->order && $return->order->created_at
+                                ? $return->order->created_at->format('d M Y, h:i A')
+                                : 'N/A' }}
+                        </p>
+
+                        <p>
+                            <strong>Payment Method:</strong>
+                            {{ strtoupper($return->order->payment_method ?? 'N/A') }}
+                        </p>
+
+                        <p>
+                            <strong>Payment Status:</strong>
+                            {{ ucfirst($return->order->payment_status ?? 'N/A') }}
+                        </p>
+
+                        <p>
+                            <strong>Order Status:</strong>
+
+                            <span class="badge badge-{{ ($return->order->status ?? '') === 'delivered' ? 'success' : 'secondary' }}">
+                                {{ ucfirst($return->order->status ?? 'N/A') }}
+                            </span>
+
+                        </p>
+
+                        <hr>
+
+                        <p>
+                            <strong>Order Total:</strong>
+                            ৳{{ number_format($return->order->total ?? 0, 2) }}
+                        </p>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        {{-- Return Request Information --}}
+        <div class="row">
+
+            <div class="col-12">
+
+                <div class="card">
+                    <div class="card-body">
+
+                        <h4 class="card-title mb-4">Return Request Information</h4>
+
+                        <p>
+                            <strong>Request ID:</strong>
+                            #{{ $return->id }}
+                        </p>
+
+                        <p>
+                            <strong>Request Date:</strong>
+                            {{ $return->created_at->format('d M Y, h:i A') }}
+                        </p>
+
+                        <p>
+                            <strong>Return Reason:</strong>
+                        </p>
+
+                        <div class="alert alert-light">
+                            {{ $return->reason }}
+                        </div>
+
+                        <p>
+                            <strong>Additional Customer Note:</strong>
+                        </p>
+
+                        <div class="alert alert-light">
+                            {{ $return->customer_note ?: 'No additional note provided.' }}
+                        </div>
+
+                        <p>
+                            <strong>Return Status:</strong>
+
+                            @php
+                                $statusColors = [
+                                    'pending' => 'warning',
+                                    'approved' => 'success',
+                                    'rejected' => 'danger',
+                                    'completed' => 'info',
+                                ];
+                            @endphp
+
+                            <span class="badge badge-{{ $statusColors[$return->status] ?? 'secondary' }}">
+                                {{ ucfirst($return->status) }}
+                            </span>
+
+                        </p>
+
+                        @if($return->admin_note)
+
+                            <p>
+                                <strong>Previous Admin Note:</strong>
+                            </p>
+
+                            <div class="alert alert-info">
+                                {{ $return->admin_note }}
+                            </div>
+
+                        @endif
+
+                        <hr>
+
+                        {{-- Update Return Request Status --}}
+                        @if(in_array($return->status, ['pending', 'approved']))
+
+                            <h5 class="mb-3">Update Return Request Status</h5>
+
+                            <form action="{{ route('admin.returns.updateStatus', $return->id) }}"
+                                  method="POST">
+
+                                @csrf
+
+                                <div class="form-group">
+
+                                    <label>
+                                        <strong>Select Status</strong>
+                                    </label>
+
+                                    <select name="status" class="form-control" required>
+
+                                        @if($return->status === 'pending')
+
+                                            <option value="approved">
+                                                Approve Return
+                                            </option>
+
+                                            <option value="rejected">
+                                                Reject Return
+                                            </option>
+
+                                        @elseif($return->status === 'approved')
+
+                                            <option value="completed">
+                                                Mark as Completed
+                                            </option>
+
+                                        @endif
+
+                                    </select>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>
+                                        <strong>Admin Note</strong>
+                                    </label>
+
+                                    <textarea name="admin_note"
+                                              class="form-control"
+                                              rows="3"
+                                              maxlength="2000"
+                                              placeholder="Write an optional note for this return request...">{{ old('admin_note', $return->admin_note) }}</textarea>
+
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i>
+                                    Update Return Status
+                                </button>
+
+                            </form>
+
+                        @else
+
+                            <div class="alert alert-secondary mb-0">
+                                This return request is already
+                                {{ $return->status }}.
+                                Its status can no longer be changed.
+                            </div>
+
+                        @endif
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        {{-- Ordered Products --}}
+        <div class="row">
+
+            <div class="col-12">
+
+                <div class="card">
+                    <div class="card-body">
+
+                        <h4 class="card-title mb-4">Ordered Products</h4>
+
+                        <div class="table-responsive">
+
+                            <table class="table table-bordered">
+
+                                <thead class="thead-light">
+
+                                <tr>
+                                    <th>#</th>
+                                    <th>Product Name</th>
+                                    <th>SKU</th>
+                                    <th>Price</th>
+                                    <th>Quantity</th>
+                                    <th>Total</th>
+                                </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                @forelse($return->order->items ?? [] as $item)
+
+                                    <tr>
+
+                                        <td>{{ $loop->iteration }}</td>
+
+                                        <td>{{ $item->product_name }}</td>
+
+                                        <td>{{ $item->sku ?? 'N/A' }}</td>
+
+                                        <td>
+                                            ৳{{ number_format($item->price, 2) }}
+                                        </td>
+
+                                        <td>{{ $item->quantity }}</td>
+
+                                        <td>
+                                            ৳{{ number_format($item->total, 2) }}
+                                        </td>
+
+                                    </tr>
+
+                                @empty
+
+                                    <tr>
+                                        <td colspan="6" class="text-center">
+                                            No products found.
+                                        </td>
+                                    </tr>
+
+                                @endforelse
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        {{-- Refund Management --}}
+        <div class="row">
+
+            <div class="col-12">
+
+                <div class="card">
+                    <div class="card-body">
+
+                        <h4 class="card-title mb-4">Refund Management</h4>
+
+                        <p>
+                            <strong>Current Refund Status:</strong>
+
+                            @php
+                                $refundColors = [
+                                    'not_required' => 'secondary',
+                                    'pending' => 'warning',
+                                    'processing' => 'info',
+                                    'refunded' => 'success',
+                                ];
+                            @endphp
+
+                            <span class="badge badge-{{ $refundColors[$return->refund_status] ?? 'secondary' }}">
+                                {{ ucwords(str_replace('_', ' ', $return->refund_status)) }}
+                            </span>
+
+                        </p>
+
+                        <p>
+                            <strong>Refund Amount:</strong>
+
+                            ৳{{ number_format($return->refund_amount ?? 0, 2) }}
+                        </p>
+
+                        @if(in_array($return->status, ['approved', 'completed']))
+
+                            <hr>
+
+                            <form action="{{ route('admin.returns.updateRefund', $return->id) }}"
+                                  method="POST">
+
+                                @csrf
+
+                                <div class="form-group">
+
+                                    <label>
+                                        <strong>Refund Status</strong>
+                                    </label>
+
+                                    <select name="refund_status"
+                                            class="form-control"
+                                            required>
+
+                                        <option value="not_required"
+                                            {{ old('refund_status', $return->refund_status) == 'not_required' ? 'selected' : '' }}>
+                                            Not Required
+                                        </option>
+
+                                        <option value="pending"
+                                            {{ old('refund_status', $return->refund_status) == 'pending' ? 'selected' : '' }}>
+                                            Pending
+                                        </option>
+
+                                        <option value="processing"
+                                            {{ old('refund_status', $return->refund_status) == 'processing' ? 'selected' : '' }}>
+                                            Processing
+                                        </option>
+
+                                        <option value="refunded"
+                                            {{ old('refund_status', $return->refund_status) == 'refunded' ? 'selected' : '' }}>
+                                            Refunded
+                                        </option>
+
+                                    </select>
+
+                                </div>
+
+                                <div class="form-group">
+
+                                    <label>
+                                        <strong>Refund Amount (৳)</strong>
+                                    </label>
+
+                                    <input type="number"
+                                           name="refund_amount"
+                                           class="form-control"
+                                           step="0.01"
+                                           min="0"
+                                           value="{{ old('refund_amount', $return->refund_amount) }}"
+                                           placeholder="Enter refund amount">
+
+                                </div>
+
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save"></i>
+                                    Update Refund Information
+                                </button>
+
+                            </form>
+
+                        @else
+
+                            <div class="alert alert-warning mb-0">
+                                Refund information can only be updated after
+                                the return request is approved.
+                            </div>
+
+                        @endif
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+@endsection

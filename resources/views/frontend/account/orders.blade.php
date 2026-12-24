@@ -60,7 +60,7 @@
         .kc-orders-table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 650px;
+            min-width: 750px;
         }
 
         .kc-orders-table th {
@@ -145,6 +145,51 @@
             color: #fff;
         }
 
+        .kc-cancel-order {
+            display: inline-block;
+            padding: 8px 13px;
+            background: #dc3545;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: .2s;
+            margin-top: 7px;
+        }
+
+        .kc-cancel-order:hover {
+            background: #b02a37;
+            color: #fff;
+        }
+
+        .kc-action-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .kc-alert {
+            padding: 13px 17px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .kc-alert-success {
+            background: #e7f7ed;
+            color: #218838;
+            border: 1px solid #c3e6cb;
+        }
+
+        .kc-alert-error {
+            background: #fdecec;
+            color: #dc3545;
+            border: 1px solid #f5c6cb;
+        }
+
         .kc-orders-empty {
             text-align: center;
             padding: 55px 15px;
@@ -220,19 +265,33 @@
                 <p>View and track all your Kiddy Campus orders.</p>
             </div>
 
-
             <div class="kc-orders-card">
+
+                {{-- Success Message --}}
+                @if(session('success'))
+                    <div class="kc-alert kc-alert-success">
+                        <i class="fa fa-check-circle"></i>
+                        {{ session('success') }}
+                    </div>
+                @endif
+
+                {{-- Error Message --}}
+                @if(session('error'))
+                    <div class="kc-alert kc-alert-error">
+                        <i class="fa fa-exclamation-circle"></i>
+                        {{ session('error') }}
+                    </div>
+                @endif
 
                 <div class="kc-orders-card-heading">
 
                     <h4>All Orders</h4>
 
                     <span class="kc-orders-count">
-                    {{ $orders->total() }} Orders
-                </span>
+                        {{ $orders->total() }} Orders
+                    </span>
 
                 </div>
-
 
                 @if($orders->count() > 0)
 
@@ -285,10 +344,32 @@
                                     </td>
 
                                     <td>
-                                        <a href="{{ route('customer.order.details', $order->order_number) }}"
-                                           class="kc-view-order">
-                                            View Details
-                                        </a>
+                                        <div class="kc-action-buttons">
+
+                                            <a href="{{ route('customer.order.details', $order->order_number) }}"
+                                               class="kc-view-order">
+                                                View Details
+                                            </a>
+
+                                            @if($order->status === 'pending')
+
+                                                <form action="{{ route('customer.orders.cancel', $order->order_number) }}"
+                                                      method="POST"
+                                                      onsubmit="return confirm('Are you sure you want to cancel this order?');">
+
+                                                    @csrf
+                                                    @method('PUT')
+
+                                                    <button type="submit" class="kc-cancel-order">
+                                                        <i class="fa fa-times"></i>
+                                                        Cancel Order
+                                                    </button>
+
+                                                </form>
+
+                                            @endif
+
+                                        </div>
                                     </td>
 
                                 </tr>
@@ -300,7 +381,6 @@
                         </table>
 
                     </div>
-
 
                     <div class="kc-orders-pagination">
                         {{ $orders->links() }}

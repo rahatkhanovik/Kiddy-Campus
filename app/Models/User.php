@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
@@ -21,6 +21,8 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'phone',
+        'address',
         'password',
         'role',
     ];
@@ -44,21 +46,25 @@ class User extends Authenticatable
         ];
     }
 
-    // Check whether the user is an Admin
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
     }
 
-    // Check whether the user is a Customer
     public function isCustomer(): bool
     {
         return $this->role === 'customer';
     }
 
-    // One User can have many Orders
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
     }
+
+    // Order Returns Relationship
+    public function orderReturns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class);
+    }
+
 }

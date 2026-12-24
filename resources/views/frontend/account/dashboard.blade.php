@@ -112,6 +112,28 @@
             margin-bottom: 25px;
         }
 
+        /* New Edit Profile Button */
+        .kc-edit-profile-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 20px;
+            background: #7fad39;
+            color: #fff;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 25px;
+            transition: .2s;
+        }
+
+        .kc-edit-profile-btn:hover {
+            background: #222;
+            color: #fff;
+            text-decoration: none;
+        }
+
         .kc-account-stat {
             padding: 22px;
             height: 100%;
@@ -321,6 +343,12 @@
                                 My Orders
                             </a>
 
+                            {{-- New My Profile Link --}}
+                            <a href="{{ route('customer.profile') }}">
+                                <i class="fa fa-user"></i>
+                                My Profile
+                            </a>
+
                             <a href="{{ route('home') }}">
                                 <i class="fa fa-home"></i>
                                 Back to Home
@@ -343,6 +371,13 @@
                         <p class="kc-account-welcome">
                             Welcome to your Kiddy Campus account. Here you can manage your orders and account.
                         </p>
+
+                        {{-- New Edit Profile Button --}}
+                        <a href="{{ route('customer.profile') }}"
+                           class="kc-edit-profile-btn">
+                            <i class="fa fa-pencil"></i>
+                            Edit Profile
+                        </a>
 
 
                         {{-- Order Statistics --}}

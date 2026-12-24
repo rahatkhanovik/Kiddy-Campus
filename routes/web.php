@@ -13,6 +13,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SalesReportController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\CustomerAccountController;
+use App\Http\Controllers\CustomerProfileController;
+use App\Http\Controllers\CustomerReturnController;
+use App\Http\Controllers\AdminReturnController;
 
 
 // ==========================================
@@ -134,6 +137,27 @@ Route::middleware([
         ->name('admin.orders.updateStatus');
 
 
+    // ==========================================
+    // Return & Refund Management
+    // ==========================================
+
+    // All Return Requests
+    Route::get('/admin/returns', [AdminReturnController::class, 'index'])
+        ->name('admin.returns.index');
+
+    // Return Request Details
+    Route::get('/admin/returns/{id}', [AdminReturnController::class, 'show'])
+        ->name('admin.returns.show');
+
+    // Update Return Request Status
+    Route::post('/admin/returns/{id}/update-status', [AdminReturnController::class, 'updateStatus'])
+        ->name('admin.returns.updateStatus');
+
+    // Update Refund Information
+    Route::post('/admin/returns/{id}/update-refund', [AdminReturnController::class, 'updateRefund'])
+        ->name('admin.returns.updateRefund');
+
+
     // Customer Management
     Route::get('/admin/customers', [CustomerController::class, 'index'])
         ->name('admin.customers.index');
@@ -187,12 +211,43 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/my-account', [CustomerAccountController::class, 'index'])
         ->name('customer.account');
 
+
     // Customer My Orders
     Route::get('/my-account/orders', [CustomerAccountController::class, 'orders'])
         ->name('customer.orders');
 
+
     // Customer Order Details
     Route::get('/my-account/orders/{order_number}', [CustomerAccountController::class, 'orderDetails'])
         ->name('customer.order.details');
+
+
+    // Customer Cancel Order
+    Route::put('/my-account/orders/{order_number}/cancel', [CustomerAccountController::class, 'cancelOrder'])
+        ->name('customer.orders.cancel');
+
+
+    // Customer Return Request
+    Route::post('/my-account/orders/{order_number}/return', [CustomerReturnController::class, 'store'])
+        ->name('customer.orders.return');
+
+
+    // ======================================
+    // Customer Profile Management
+    // ======================================
+
+    // Show Customer Profile Page
+    Route::get('/my-account/profile', [CustomerProfileController::class, 'index'])
+        ->name('customer.profile');
+
+
+    // Update Customer Profile Information
+    Route::put('/my-account/profile/update', [CustomerProfileController::class, 'updateProfile'])
+        ->name('customer.profile.update');
+
+
+    // Update Customer Password
+    Route::put('/my-account/password/update', [CustomerProfileController::class, 'updatePassword'])
+        ->name('customer.password.update');
 
 });

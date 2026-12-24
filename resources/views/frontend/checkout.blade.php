@@ -5,7 +5,6 @@
 @section('body')
 
     <style>
-        /* Checkout Section */
         .kc-checkout-section {
             padding: 60px 0;
             background: #fafafa;
@@ -28,7 +27,6 @@
             font-size: 14px;
         }
 
-        /* Common Cards */
         .kc-checkout-card {
             background: #fff;
             border: 1px solid #eee;
@@ -46,7 +44,6 @@
             margin-bottom: 25px;
         }
 
-        /* Billing Form */
         .kc-form-group {
             margin-bottom: 21px;
         }
@@ -97,7 +94,23 @@
             margin-top: 6px;
         }
 
-        /* Order Summary */
+        .kc-profile-notice {
+            background: #f5f9ef;
+            border: 1px solid #e4ecd9;
+            border-radius: 6px;
+            padding: 12px 15px;
+            margin-bottom: 22px;
+            color: #638d32;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .kc-profile-notice a {
+            color: #638d32;
+            font-weight: 700;
+            text-decoration: underline;
+        }
+
         .kc-order-list {
             list-style: none;
             padding: 0;
@@ -164,49 +177,48 @@
             font-weight: 700;
         }
 
-        /* Payment Method */
-        .kc-payment-box {
-            background: #f8faf5;
-            border: 1px solid #e4ecd9;
-            border-radius: 7px;
-            padding: 17px;
-            margin-top: 20px;
+        /* Payment Method Selection */
+        .kc-payment-options {
+            margin-bottom: 25px;
         }
 
-        .kc-payment-title {
+        .kc-payment-option {
             display: flex;
             align-items: center;
             gap: 10px;
+            padding: 13px 15px;
+            border: 1px solid #e5e5e5;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            cursor: pointer;
             color: #333;
             font-size: 14px;
-            font-weight: 700;
-            margin-bottom: 9px;
+            font-weight: 600;
         }
 
-        .kc-payment-title i {
-            color: #7fad39;
-            font-size: 18px;
+        .kc-payment-option input {
+            accent-color: #7fad39;
         }
 
-        .kc-payment-box p {
-            color: #888;
+        .kc-payment-option:has(input:checked) {
+            border-color: #7fad39;
+            background: #f8faf5;
+        }
+
+        .kc-payment-details {
+            background: #f8faf5;
+            border: 1px solid #e4ecd9;
+            padding: 18px;
+            border-radius: 7px;
+            margin-bottom: 22px;
+        }
+
+        .kc-payment-details p {
             font-size: 12px;
+            color: #777;
             line-height: 1.7;
-            margin-bottom: 0;
         }
 
-        .kc-cod-badge {
-            display: inline-block;
-            background: #eaf3df;
-            color: #68952d;
-            font-size: 10px;
-            font-weight: 700;
-            padding: 4px 8px;
-            border-radius: 4px;
-            margin-left: 5px;
-        }
-
-        /* Place Order Button */
         .kc-place-order-btn {
             display: block;
             width: 100%;
@@ -301,57 +313,60 @@
                             Billing Details
                         </h4>
 
+                        @if($customer)
+                            <div class="kc-profile-notice">
+                                <i class="fa fa-check-circle"></i>
+                                Your saved profile information has been loaded.
+                                You can edit these details before placing your order.
+
+                                <a href="{{ route('customer.profile') }}">
+                                    Edit Profile
+                                </a>
+                            </div>
+                        @endif
+
                         <form action="{{ route('checkout.place') }}" method="POST">
 
                             @csrf
 
                             <!-- Full Name -->
                             <div class="kc-form-group">
-
-                                <label>
-                                    Full Name <span>*</span>
-                                </label>
+                                <label>Full Name <span>*</span></label>
 
                                 <input
                                     type="text"
                                     name="customer_name"
                                     class="kc-form-control"
                                     placeholder="Enter your full name"
-                                    value="{{ old('customer_name') }}"
+                                    value="{{ old('customer_name', $customer?->name) }}"
                                     required
                                 >
 
                                 @error('customer_name')
                                 <small class="kc-field-error">{{ $message }}</small>
                                 @enderror
-
                             </div>
 
                             <!-- Phone -->
                             <div class="kc-form-group">
-
-                                <label>
-                                    Phone Number <span>*</span>
-                                </label>
+                                <label>Phone Number <span>*</span></label>
 
                                 <input
                                     type="text"
                                     name="phone"
                                     class="kc-form-control"
                                     placeholder="Enter your phone number"
-                                    value="{{ old('phone') }}"
+                                    value="{{ old('phone', $customer?->phone) }}"
                                     required
                                 >
 
                                 @error('phone')
                                 <small class="kc-field-error">{{ $message }}</small>
                                 @enderror
-
                             </div>
 
                             <!-- Email -->
                             <div class="kc-form-group">
-
                                 <label>
                                     Email Address
                                     <small style="color:#999; font-weight:400;">
@@ -364,21 +379,17 @@
                                     name="email"
                                     class="kc-form-control"
                                     placeholder="Enter your email address"
-                                    value="{{ old('email') }}"
+                                    value="{{ old('email', $customer?->email) }}"
                                 >
 
                                 @error('email')
                                 <small class="kc-field-error">{{ $message }}</small>
                                 @enderror
-
                             </div>
 
                             <!-- Address -->
                             <div class="kc-form-group">
-
-                                <label>
-                                    Delivery Address <span>*</span>
-                                </label>
+                                <label>Delivery Address <span>*</span></label>
 
                                 <textarea
                                     name="address"
@@ -386,17 +397,15 @@
                                     class="kc-form-control"
                                     placeholder="Enter your complete delivery address"
                                     required
-                                >{{ old('address') }}</textarea>
+                                >{{ old('address', $customer?->address) }}</textarea>
 
                                 @error('address')
                                 <small class="kc-field-error">{{ $message }}</small>
                                 @enderror
-
                             </div>
 
                             <!-- Order Notes -->
                             <div class="kc-form-group">
-
                                 <label>
                                     Order Notes
                                     <small style="color:#999; font-weight:400;">
@@ -414,6 +423,108 @@
                                 @error('order_notes')
                                 <small class="kc-field-error">{{ $message }}</small>
                                 @enderror
+                            </div>
+
+                            <!-- Payment Method Selection -->
+                            <div class="kc-form-group">
+
+                                <label>Payment Method <span>*</span></label>
+
+                                <div class="kc-payment-options">
+
+                                    <label class="kc-payment-option">
+                                        <input
+                                            type="radio"
+                                            name="payment_method"
+                                            value="cod"
+                                            {{ old('payment_method', 'cod') == 'cod' ? 'checked' : '' }}
+                                        >
+                                        Cash on Delivery
+                                    </label>
+
+                                    <label class="kc-payment-option">
+                                        <input
+                                            type="radio"
+                                            name="payment_method"
+                                            value="bkash"
+                                            {{ old('payment_method') == 'bkash' ? 'checked' : '' }}
+                                        >
+                                        bKash
+                                    </label>
+
+                                    <label class="kc-payment-option">
+                                        <input
+                                            type="radio"
+                                            name="payment_method"
+                                            value="nagad"
+                                            {{ old('payment_method') == 'nagad' ? 'checked' : '' }}
+                                        >
+                                        Nagad
+                                    </label>
+
+                                    <label class="kc-payment-option">
+                                        <input
+                                            type="radio"
+                                            name="payment_method"
+                                            value="bank_transfer"
+                                            {{ old('payment_method') == 'bank_transfer' ? 'checked' : '' }}
+                                        >
+                                        Bank Transfer
+                                    </label>
+
+                                </div>
+
+                                @error('payment_method')
+                                <small class="kc-field-error">{{ $message }}</small>
+                                @enderror
+
+                            </div>
+
+                            <!-- Online Payment Details -->
+                            <div id="kc-online-payment-details"
+                                 class="kc-payment-details"
+                                 style="display:none;">
+
+                                <p>
+                                    Please complete your payment using your selected payment method.
+                                    Enter the transaction information below.
+                                </p>
+
+                                <div class="kc-form-group">
+
+                                    <label>Transaction ID <span>*</span></label>
+
+                                    <input
+                                        type="text"
+                                        name="payment_transaction_id"
+                                        class="kc-form-control"
+                                        value="{{ old('payment_transaction_id') }}"
+                                        placeholder="Enter Transaction ID"
+                                    >
+
+                                    @error('payment_transaction_id')
+                                    <small class="kc-field-error">{{ $message }}</small>
+                                    @enderror
+
+                                </div>
+
+                                <div class="kc-form-group mb-0">
+
+                                    <label>Sender Number / Account Number <span>*</span></label>
+
+                                    <input
+                                        type="text"
+                                        name="payment_sender_number"
+                                        class="kc-form-control"
+                                        value="{{ old('payment_sender_number') }}"
+                                        placeholder="Enter sender number or account number"
+                                    >
+
+                                    @error('payment_sender_number')
+                                    <small class="kc-field-error">{{ $message }}</small>
+                                    @enderror
+
+                                </div>
 
                             </div>
 
@@ -468,8 +579,8 @@
                                     </div>
 
                                     <span class="kc-order-product-price">
-                                    ৳{{ number_format($item['price'] * $item['quantity'], 2) }}
-                                </span>
+                                        ৳{{ number_format($item['price'] * $item['quantity'], 2) }}
+                                    </span>
 
                                 </li>
 
@@ -503,28 +614,8 @@
                             <span>Total</span>
 
                             <span>
-                            ৳{{ number_format($subtotal, 2) }}
-                        </span>
-
-                        </div>
-
-                        <!-- Payment Method -->
-                        <div class="kc-payment-box">
-
-                            <div class="kc-payment-title">
-
-                                <i class="fa fa-money"></i>
-
-                                Cash on Delivery
-
-                                <span class="kc-cod-badge">AVAILABLE</span>
-
-                            </div>
-
-                            <p>
-                                Pay cash directly to the delivery person when
-                                your order arrives at your doorstep.
-                            </p>
+                                ৳{{ number_format($subtotal, 2) }}
+                            </span>
 
                         </div>
 
@@ -537,5 +628,44 @@
         </div>
 
     </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            const paymentOptions = document.querySelectorAll(
+                'input[name="payment_method"]'
+            );
+
+            const paymentDetails = document.getElementById(
+                'kc-online-payment-details'
+            );
+
+            function togglePaymentDetails() {
+
+                const selected = document.querySelector(
+                    'input[name="payment_method"]:checked'
+                );
+
+                const onlineMethods = [
+                    'bkash',
+                    'nagad',
+                    'bank_transfer'
+                ];
+
+                if (selected && onlineMethods.includes(selected.value)) {
+                    paymentDetails.style.display = 'block';
+                } else {
+                    paymentDetails.style.display = 'none';
+                }
+            }
+
+            paymentOptions.forEach(function (option) {
+                option.addEventListener('change', togglePaymentDetails);
+            });
+
+            togglePaymentDetails();
+
+        });
+    </script>
 
 @endsection

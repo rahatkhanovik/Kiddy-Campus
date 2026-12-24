@@ -140,6 +140,13 @@
                     </li>
 
                     <li>
+                        <a href="{{ route('admin.returns.index') }}" class="waves-effect">
+                            <i class="bx bx-package"></i>
+                            <span>Return & Refund</span>
+                        </a>
+                    </li>
+
+                    <li>
                         <a href="{{ route('admin.customers.index') }}" class="waves-effect">
                             <i class="bx bxs-user-detail"></i>
                             <span>Customers</span>
