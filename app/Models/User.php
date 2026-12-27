@@ -67,4 +67,10 @@ class User extends Authenticatable
         return $this->hasMany(OrderReturn::class);
     }
 
+    // Relationship with Refund Requests
+    public function orderRefunds()
+    {
+        return $this->hasMany(OrderRefund::class);
+    }
+
 }

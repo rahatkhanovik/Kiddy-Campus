@@ -29,4 +29,11 @@ class OrderReturn extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    // Relationship with Related Refund Requests
+    public function orderRefunds()
+    {
+        return $this->hasMany(OrderRefund::class);
+    }
+
 }

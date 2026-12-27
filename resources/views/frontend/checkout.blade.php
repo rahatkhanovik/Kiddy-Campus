@@ -325,6 +325,24 @@
                             </div>
                         @endif
 
+                        @if ($errors->any())
+                            <div class="kc-checkout-errors" role="alert"
+                                 style="background:#fff1f1;border:1px solid #e74c3c;border-radius:6px;padding:15px;margin-bottom:20px;color:#c0392b;">
+                                <strong>Please correct the following errors:</strong>
+                                <ul style="margin:8px 0 0;padding-left:20px;">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        @if (session('error'))
+                            <div role="alert" style="background:#fff1f1;border:1px solid #e74c3c;padding:15px;margin-bottom:20px;color:#c0392b;">
+                                {{ session('error') }}
+                            </div>
+                        @endif
+
                         <form action="{{ route('checkout.place') }}" method="POST">
 
                             @csrf
@@ -640,23 +658,27 @@
                 'kc-online-payment-details'
             );
 
-            function togglePaymentDetails() {
+            const transactionInput = paymentDetails.querySelector(
+                'input[name="payment_transaction_id"]'
+            );
+            const senderInput = paymentDetails.querySelector(
+                'input[name="payment_sender_number"]'
+            );
 
+            function togglePaymentDetails() {
                 const selected = document.querySelector(
                     'input[name="payment_method"]:checked'
                 );
 
-                const onlineMethods = [
-                    'bkash',
-                    'nagad',
-                    'bank_transfer'
-                ];
+                const onlineMethods = ['bkash', 'nagad', 'bank_transfer'];
+                const isOnline = selected && onlineMethods.includes(selected.value);
 
-                if (selected && onlineMethods.includes(selected.value)) {
-                    paymentDetails.style.display = 'block';
-                } else {
-                    paymentDetails.style.display = 'none';
-                }
+                paymentDetails.style.display = isOnline ? 'block' : 'none';
+
+                [transactionInput, senderInput].forEach(function (input) {
+                    input.required = Boolean(isOnline);
+                    input.disabled = !isOnline;
+                });
             }
 
             paymentOptions.forEach(function (option) {

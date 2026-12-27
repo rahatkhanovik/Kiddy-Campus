@@ -60,7 +60,7 @@
         .kc-orders-table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 750px;
+            min-width: 900px;
         }
 
         .kc-orders-table th {
@@ -95,6 +95,7 @@
             color: #222;
         }
 
+        /* Order Status */
         .kc-order-status {
             display: inline-block;
             padding: 6px 11px;
@@ -127,6 +128,50 @@
             color: #b7791f;
         }
 
+        /* Payment Method */
+        .kc-payment-method {
+            font-weight: 600;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        /* Payment Status */
+        .kc-payment-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: capitalize;
+            white-space: nowrap;
+        }
+
+        .kc-payment-pending {
+            background: #fff4df;
+            color: #b7791f;
+        }
+
+        .kc-payment-paid {
+            background: #e7f7ed;
+            color: #218838;
+        }
+
+        .kc-payment-failed {
+            background: #fdecec;
+            color: #dc3545;
+        }
+
+        .kc-payment-refunded {
+            background: #eaf2ff;
+            color: #2875d0;
+        }
+
+        .kc-payment-unknown {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        /* View Details Button */
         .kc-view-order {
             display: inline-block;
             padding: 8px 13px;
@@ -145,6 +190,7 @@
             color: #fff;
         }
 
+        /* Cancel Order Button */
         .kc-cancel-order {
             display: inline-block;
             padding: 8px 13px;
@@ -171,6 +217,7 @@
             align-items: flex-start;
         }
 
+        /* Alert */
         .kc-alert {
             padding: 13px 17px;
             border-radius: 6px;
@@ -190,6 +237,7 @@
             border: 1px solid #f5c6cb;
         }
 
+        /* Empty Orders */
         .kc-orders-empty {
             text-align: center;
             padding: 55px 15px;
@@ -230,6 +278,7 @@
             color: #fff;
         }
 
+        /* Pagination */
         .kc-orders-pagination {
             margin-top: 25px;
         }
@@ -239,6 +288,7 @@
             font-size: 13px;
         }
 
+        /* Responsive */
         @media(max-width: 767px) {
             .kc-orders-section {
                 padding: 35px 0 50px;
@@ -256,6 +306,24 @@
 @endpush
 
 @section('body')
+
+    @php
+        // Payment Method Names
+        $paymentMethods = [
+            'cod' => 'Cash on Delivery',
+            'bkash' => 'bKash',
+            'nagad' => 'Nagad',
+            'bank_transfer' => 'Bank Transfer',
+        ];
+
+        // Allowed Payment Status Classes
+        $paymentStatusClasses = [
+            'pending' => 'kc-payment-pending',
+            'paid' => 'kc-payment-paid',
+            'failed' => 'kc-payment-failed',
+            'refunded' => 'kc-payment-refunded',
+        ];
+    @endphp
 
     <section class="kc-orders-section">
         <div class="container">
@@ -303,9 +371,10 @@
                             <tr>
                                 <th>Order Number</th>
                                 <th>Order Date</th>
-                                <th>Payment</th>
+                                <th>Payment Method</th>
                                 <th>Total Amount</th>
-                                <th>Status</th>
+                                <th>Payment Status</th>
+                                <th>Order Status</th>
                                 <th>Action</th>
                             </tr>
                             </thead>
@@ -314,43 +383,107 @@
 
                             @foreach($orders as $order)
 
+                                @php
+                                    $paymentMethod = strtolower(
+                                        $order->payment_method ?? ''
+                                    );
+
+                                    $paymentStatus = strtolower(
+                                        $order->payment_status ?? 'pending'
+                                    );
+
+                                    $paymentStatusClass = $paymentStatusClasses[$paymentStatus]
+                                        ?? 'kc-payment-unknown';
+                                @endphp
+
                                 <tr>
 
+                                    {{-- Order Number --}}
                                     <td>
                                         <a href="{{ route('customer.order.details', $order->order_number) }}"
                                            class="kc-order-number">
+
                                             #{{ $order->order_number }}
+
                                         </a>
                                     </td>
 
+                                    {{-- Order Date --}}
                                     <td>
                                         {{ $order->created_at->format('d M Y') }}
                                     </td>
 
+                                    {{-- Payment Method --}}
                                     <td>
-                                        {{ strtoupper($order->payment_method) }}
+                                            <span class="kc-payment-method">
+
+                                                {{ $paymentMethods[$paymentMethod]
+                                                    ?? ($order->payment_method ?: 'N/A') }}
+
+                                            </span>
                                     </td>
 
+                                    {{-- Payment Amount --}}
                                     <td>
                                         <strong>
                                             ৳{{ number_format($order->total, 2) }}
                                         </strong>
                                     </td>
 
+                                    {{-- Payment Status --}}
                                     <td>
-                                        <span class="kc-order-status kc-status-{{ strtolower($order->status) }}">
-                                            {{ ucfirst($order->status) }}
-                                        </span>
+
+                                            <span class="kc-payment-status {{ $paymentStatusClass }}">
+
+                                                @if($paymentStatus === 'pending')
+
+                                                    <i class="fa fa-clock-o"></i>
+
+                                                @elseif($paymentStatus === 'paid')
+
+                                                    <i class="fa fa-check-circle"></i>
+
+                                                @elseif($paymentStatus === 'failed')
+
+                                                    <i class="fa fa-times-circle"></i>
+
+                                                @elseif($paymentStatus === 'refunded')
+
+                                                    <i class="fa fa-refresh"></i>
+
+                                                @endif
+
+                                                {{ ucfirst($paymentStatus) }}
+
+                                            </span>
+
                                     </td>
 
+                                    {{-- Order Status --}}
                                     <td>
+
+                                            <span class="kc-order-status kc-status-{{ strtolower($order->status) }}">
+
+                                                {{ ucfirst($order->status) }}
+
+                                            </span>
+
+                                    </td>
+
+                                    {{-- Action --}}
+                                    <td>
+
                                         <div class="kc-action-buttons">
 
+                                            {{-- View Order Details --}}
                                             <a href="{{ route('customer.order.details', $order->order_number) }}"
                                                class="kc-view-order">
+
                                                 View Details
+
                                             </a>
 
+                                            {{-- Cancel Pending Order --}}
                                             @if($order->status === 'pending')
 
                                                 <form action="{{ route('customer.orders.cancel', $order->order_number) }}"
@@ -360,9 +493,13 @@
                                                     @csrf
                                                     @method('PUT')
 
-                                                    <button type="submit" class="kc-cancel-order">
+                                                    <button type="submit"
+                                                            class="kc-cancel-order">
+
                                                         <i class="fa fa-times"></i>
+
                                                         Cancel Order
+
                                                     </button>
 
                                                 </form>
@@ -370,6 +507,7 @@
                                             @endif
 
                                         </div>
+
                                     </td>
 
                                 </tr>
@@ -382,22 +520,32 @@
 
                     </div>
 
+                    {{-- Pagination --}}
                     <div class="kc-orders-pagination">
+
                         {{ $orders->links() }}
+
                     </div>
 
                 @else
 
+                    {{-- No Orders --}}
                     <div class="kc-orders-empty">
 
                         <i class="fa fa-shopping-bag"></i>
 
                         <h4>No Orders Found</h4>
 
-                        <p>You haven't placed any orders yet. Start shopping today!</p>
+                        <p>
+                            You haven't placed any orders yet.
+                            Start shopping today!
+                        </p>
 
-                        <a href="{{ route('shop') }}" class="kc-shop-button">
+                        <a href="{{ route('shop') }}"
+                           class="kc-shop-button">
+
                             Explore Products
+
                         </a>
 
                     </div>

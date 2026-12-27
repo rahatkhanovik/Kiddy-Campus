@@ -91,7 +91,7 @@ class AdminReturnController extends Controller
         );
     }
 
-    // Update Refund Status
+    // Update Refund Status and Synchronize Payment Status
     public function updateRefund(Request $request, $id)
     {
         $request->validate([
@@ -99,23 +99,101 @@ class AdminReturnController extends Controller
             'refund_amount' => 'nullable|numeric|min:0',
         ]);
 
-        $return = OrderReturn::findOrFail($id);
+        $result = DB::transaction(function () use ($request, $id) {
 
-        // Refund Can Only Be Updated for Approved or Completed Returns
-        if (!in_array($return->status, ['approved', 'completed'])) {
-            return back()->with(
-                'error',
-                'Refund can only be updated for approved or completed return requests.'
-            );
+            // Lock Return Request
+            $return = OrderReturn::lockForUpdate()->findOrFail($id);
+
+            // Lock Related Order
+            $order = $return->order()->lockForUpdate()->firstOrFail();
+
+            // Refund Can Only Be Updated for Approved or Completed Returns
+            if (!in_array($return->status, ['approved', 'completed'])) {
+                return [
+                    'success' => false,
+                    'message' => 'Refund can only be updated for approved or completed return requests.',
+                ];
+            }
+
+            // Prevent Updating an Already Completed Refund
+            if ($return->refund_status === 'refunded') {
+                return [
+                    'success' => false,
+                    'message' => 'This refund has already been completed and cannot be updated.',
+                ];
+            }
+
+            // Refund Amount Cannot Exceed Order Total
+            if (
+                $request->refund_amount !== null &&
+                round((float) $request->refund_amount, 2) >
+                round((float) $order->total, 2)
+            ) {
+                return [
+                    'success' => false,
+                    'message' => 'Refund amount cannot exceed the order total.',
+                ];
+            }
+
+            // Handle Completed Refund
+            if ($request->refund_status === 'refunded') {
+
+                // Only Paid Orders Can Be Refunded
+                if ($order->payment_status !== 'paid') {
+                    return [
+                        'success' => false,
+                        'message' => 'Only paid orders can be refunded.',
+                    ];
+                }
+
+                // Refund Amount Must Be Greater Than Zero
+                if (
+                    $request->refund_amount === null ||
+                    round((float) $request->refund_amount, 2) <= 0
+                ) {
+                    return [
+                        'success' => false,
+                        'message' => 'Please enter a valid refund amount greater than zero.',
+                    ];
+                }
+
+                // Check Full or Partial Refund
+                $refundAmount = round(
+                    (float) $request->refund_amount,
+                    2
+                );
+
+                $orderTotal = round(
+                    (float) $order->total,
+                    2
+                );
+
+                // Full Refund: Update Order Payment Status
+                if ($refundAmount === $orderTotal) {
+
+                    $order->payment_status = 'refunded';
+                    $order->save();
+                }
+
+                // Partial Refund:
+                // Keep Order Payment Status as Paid
+            }
+
+            // Update Return Refund Information
+            $return->refund_status = $request->refund_status;
+            $return->refund_amount = $request->refund_amount;
+            $return->save();
+
+            return [
+                'success' => true,
+                'message' => 'Refund information and payment status updated successfully.',
+            ];
+        });
+
+        if (!$result['success']) {
+            return back()->with('error', $result['message']);
         }
 
-        $return->refund_status = $request->refund_status;
-        $return->refund_amount = $request->refund_amount;
-        $return->save();
-
-        return back()->with(
-            'success',
-            'Refund information updated successfully.'
-        );
+        return back()->with('success', $result['message']);
     }
 }

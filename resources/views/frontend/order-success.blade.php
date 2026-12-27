@@ -358,11 +358,36 @@
 
                         <span class="kc-info-value">
                         <span class="kc-payment-badge">
-                            Cash on Delivery
+                            {{ ['cod' => 'Cash on Delivery', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'bank_transfer' => 'Bank Transfer'][$order->payment_method] ?? ucfirst($order->payment_method) }}
                         </span>
                     </span>
 
                     </div>
+
+                    <div class="kc-info-row">
+                        <span class="kc-info-label">Payment Status</span>
+                        <span class="kc-info-value">
+                            <span class="kc-status-badge">
+                                {{ ucfirst($order->payment_status) }}
+                            </span>
+                        </span>
+                    </div>
+
+                    @if($order->payment_method !== 'cod')
+                        @if($order->payment_transaction_id)
+                            <div class="kc-info-row">
+                                <span class="kc-info-label">Transaction ID</span>
+                                <span class="kc-info-value">{{ $order->payment_transaction_id }}</span>
+                            </div>
+                        @endif
+
+                        @if($order->payment_sender_number)
+                            <div class="kc-info-row">
+                                <span class="kc-info-label">Sender Number / Account Number</span>
+                                <span class="kc-info-value">{{ $order->payment_sender_number }}</span>
+                            </div>
+                        @endif
+                    @endif
 
                     <div class="kc-info-row">
 
@@ -479,3 +504,4 @@
     </section>
 
 @endsection
+
