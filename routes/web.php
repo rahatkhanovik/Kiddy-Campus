@@ -79,12 +79,19 @@ Route::middleware([
     'admin',
 ])->group(function () {
 
+
+    // ==========================================
     // Dashboard
+    // ==========================================
+
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
 
 
-    // Category
+    // ==========================================
+    // Category Management
+    // ==========================================
+
     Route::get('/admin/category/', [categoryController::class, 'index'])
         ->name('category');
 
@@ -104,7 +111,10 @@ Route::middleware([
         ->name('category.destroy');
 
 
-    // Brand
+    // ==========================================
+    // Brand Management
+    // ==========================================
+
     Route::get('/admin/brand/', [brandController::class, 'index'])
         ->name('brand');
 
@@ -124,7 +134,10 @@ Route::middleware([
         ->name('brand.destroy');
 
 
-    // Product
+    // ==========================================
+    // Product Management
+    // ==========================================
+
     Route::get('/admin/product/', [productController::class, 'index'])
         ->name('product');
 
@@ -144,7 +157,10 @@ Route::middleware([
         ->name('product.destroy');
 
 
+    // ==========================================
     // Product Attributes
+    // ==========================================
+
     Route::get('/admin/product-attribute/', [ProductAttributeController::class, 'index'])
         ->name('product.attribute');
 
@@ -164,7 +180,10 @@ Route::middleware([
         ->name('product.attribute.destroy');
 
 
+    // ==========================================
     // Product Variants
+    // ==========================================
+
     Route::get('/admin/product/{product_id}/variants', [ProductVariantController::class, 'index'])
         ->name('product.variant');
 
@@ -185,6 +204,7 @@ Route::middleware([
 
 
     // Update Product Variant Stock
+
     Route::post(
         '/admin/product-variant/{id}/update-stock',
         [ProductVariantController::class, 'updateStock']
@@ -209,55 +229,72 @@ Route::middleware([
     // Payment Management
     // ==========================================
 
-    // All Payments
     Route::get('/admin/payments', [PaymentController::class, 'index'])
         ->name('admin.payments.index');
 
-    // Payment Details
     Route::get('/admin/payments/{id}', [PaymentController::class, 'show'])
         ->name('admin.payments.show');
 
-    // Update Payment Status
-    Route::post('/admin/payments/{id}/update-status', [PaymentController::class, 'updateStatus'])
-        ->name('admin.payments.updateStatus');
+    Route::post(
+        '/admin/payments/{id}/update-status',
+        [PaymentController::class, 'updateStatus']
+    )->name('admin.payments.updateStatus');
 
 
     // ==========================================
-    // Return & Refund Management
+    // Return Management
     // ==========================================
 
     // All Return Requests
+
     Route::get('/admin/returns', [AdminReturnController::class, 'index'])
         ->name('admin.returns.index');
 
+
     // Return Request Details
+
     Route::get('/admin/returns/{id}', [AdminReturnController::class, 'show'])
         ->name('admin.returns.show');
 
+
     // Update Return Request Status
-    Route::post('/admin/returns/{id}/update-status', [AdminReturnController::class, 'updateStatus'])
-        ->name('admin.returns.updateStatus');
+
+    Route::post(
+        '/admin/returns/{id}/update-status',
+        [AdminReturnController::class, 'updateStatus']
+    )->name('admin.returns.updateStatus');
+
 
     // Update Return Refund Information
-    Route::post('/admin/returns/{id}/update-refund', [AdminReturnController::class, 'updateRefund'])
-        ->name('admin.returns.updateRefund');
+
+    Route::post(
+        '/admin/returns/{id}/update-refund',
+        [AdminReturnController::class, 'updateRefund']
+    )->name('admin.returns.updateRefund');
 
 
     // ==========================================
-    // Standalone Refund Management
+    // Refund Management
     // ==========================================
 
     // All Refund Requests
+
     Route::get('/admin/refunds', [AdminRefundController::class, 'index'])
         ->name('admin.refunds.index');
 
+
     // Refund Request Details
+
     Route::get('/admin/refunds/{id}', [AdminRefundController::class, 'show'])
         ->name('admin.refunds.show');
 
+
     // Update Refund Request Status
-    Route::post('/admin/refunds/{id}/update-status', [AdminRefundController::class, 'updateStatus'])
-        ->name('admin.refunds.updateStatus');
+
+    Route::post(
+        '/admin/refunds/{id}/update-status',
+        [AdminRefundController::class, 'updateStatus']
+    )->name('admin.refunds.updateStatus');
 
 
     // ==========================================
@@ -321,17 +358,21 @@ Route::middleware([
 
 Route::middleware(['auth'])->group(function () {
 
+
     // Customer Account Dashboard
+
     Route::get('/my-account', [CustomerAccountController::class, 'index'])
         ->name('customer.account');
 
 
     // Customer My Orders
+
     Route::get('/my-account/orders', [CustomerAccountController::class, 'orders'])
         ->name('customer.orders');
 
 
     // Customer Order Details
+
     Route::get(
         '/my-account/orders/{order_number}',
         [CustomerAccountController::class, 'orderDetails']
@@ -339,6 +380,7 @@ Route::middleware(['auth'])->group(function () {
 
 
     // Customer Cancel Order
+
     Route::put(
         '/my-account/orders/{order_number}/cancel',
         [CustomerAccountController::class, 'cancelOrder']
@@ -346,32 +388,36 @@ Route::middleware(['auth'])->group(function () {
 
 
     // Customer Return Request
+
     Route::post(
         '/my-account/orders/{order_number}/return',
         [CustomerReturnController::class, 'store']
     )->name('customer.orders.return');
 
 
-    // ======================================
     // Customer Refund Request
-    // ======================================
 
     Route::post(
         '/my-account/orders/{order_number}/refund',
         [CustomerRefundController::class, 'store']
-    )->name('customer.orders.refund');
+    )
+        ->middleware('throttle:5,1')
+        ->name('customer.orders.refund');
 
-
-    // ======================================
+    // ==========================================
     // Customer Profile Management
-    // ======================================
+    // ==========================================
 
     // Show Customer Profile Page
-    Route::get('/my-account/profile', [CustomerProfileController::class, 'index'])
-        ->name('customer.profile');
+
+    Route::get(
+        '/my-account/profile',
+        [CustomerProfileController::class, 'index']
+    )->name('customer.profile');
 
 
     // Update Customer Profile Information
+
     Route::put(
         '/my-account/profile/update',
         [CustomerProfileController::class, 'updateProfile']
@@ -379,6 +425,7 @@ Route::middleware(['auth'])->group(function () {
 
 
     // Update Customer Password
+
     Route::put(
         '/my-account/password/update',
         [CustomerProfileController::class, 'updatePassword']

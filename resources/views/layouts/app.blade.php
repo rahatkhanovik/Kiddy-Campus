@@ -305,15 +305,29 @@
 
                     </li>
 
-                    {{-- Return & Refund --}}
-                    <li>
+                    {{-- Return Management --}}
+                    <li class="{{ request()->routeIs('admin.returns.*') ? 'mm-active' : '' }}">
 
                         <a href="{{ route('admin.returns.index') }}"
-                           class="waves-effect">
+                           class="waves-effect {{ request()->routeIs('admin.returns.*') ? 'active' : '' }}">
 
                             <i class="bx bx-package"></i>
 
-                            <span>Return & Refund</span>
+                            <span>Return Management</span>
+
+                        </a>
+
+                    </li>
+
+                    {{-- Refund Management --}}
+                    <li class="{{ request()->routeIs('admin.refunds.*') ? 'mm-active' : '' }}">
+
+                        <a href="{{ route('admin.refunds.index') }}"
+                           class="waves-effect {{ request()->routeIs('admin.refunds.*') ? 'active' : '' }}">
+
+                            <i class="bx bx-credit-card"></i>
+
+                            <span>Refund Management</span>
 
                         </a>
 
@@ -322,8 +336,7 @@
                     {{-- Customers --}}
                     <li>
 
-                        <a href="{{ route('admin.customers.index') }}"
-                           class="waves-effect">
+                        <a href="{{ route('admin.customers.index') }}">
 
                             <i class="bx bxs-user-detail"></i>
 
@@ -336,8 +349,7 @@
                     {{-- Sales Report --}}
                     <li>
 
-                        <a href="{{ route('admin.reports.sales') }}"
-                           class="waves-effect">
+                        <a href="{{ route('admin.reports.sales') }}">
 
                             <i class="bx bx-bar-chart-alt-2"></i>
 
@@ -350,8 +362,7 @@
                     {{-- Expense Management --}}
                     <li>
 
-                        <a href="{{ route('admin.expenses.index') }}"
-                           class="waves-effect">
+                        <a href="{{ route('admin.expenses.index') }}">
 
                             <i class="bx bx-wallet"></i>
 
@@ -364,8 +375,7 @@
                     {{-- Profit & Loss Report --}}
                     <li>
 
-                        <a href="{{ route('admin.reports.profit-loss') }}"
-                           class="waves-effect">
+                        <a href="{{ route('admin.reports.profit-loss') }}">
 
                             <i class="bx bx-line-chart"></i>
 

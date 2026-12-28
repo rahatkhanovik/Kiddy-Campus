@@ -6,12 +6,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Order;
 use App\Models\OrderRefund;
+use App\Models\OrderReturn;
 
 class AdminRefundController extends Controller
 {
-    // ==========================================
-    // Show All Refund Requests
-    // ==========================================
+    /*
+    |--------------------------------------------------------------------------
+    | Show All Refund Requests
+    |--------------------------------------------------------------------------
+    */
 
     public function index(Request $request)
     {
@@ -24,22 +27,15 @@ class AdminRefundController extends Controller
         $query = OrderRefund::with(['order', 'user'])
             ->latest('id');
 
-
         // Filter by Refund Status
         if ($request->filled('status')) {
-
             $query->where('status', $request->status);
-
         }
-
 
         // Filter by Refund Method
         if ($request->filled('refund_method')) {
-
             $query->where('refund_method', $request->refund_method);
-
         }
-
 
         // Search by Order Number, Customer Name or Refund ID
         if ($request->filled('search')) {
@@ -52,29 +48,24 @@ class AdminRefundController extends Controller
 
                     $orderQuery->where('order_number', 'like', '%' . $search . '%')
                         ->orWhere('customer_name', 'like', '%' . $search . '%');
-
                 });
 
                 if (ctype_digit($search)) {
-
                     $query->orWhere('id', (int) $search);
-
                 }
-
             });
-
         }
-
 
         $refunds = $query->paginate(15)->withQueryString();
 
         return view('admin.refunds.index', compact('refunds'));
     }
 
-
-    // ==========================================
-    // Show Refund Request Details
-    // ==========================================
+    /*
+    |--------------------------------------------------------------------------
+    | Show Refund Request Details
+    |--------------------------------------------------------------------------
+    */
 
     public function show($id)
     {
@@ -87,15 +78,15 @@ class AdminRefundController extends Controller
         return view('admin.refunds.show', compact('refund'));
     }
 
-
-    // ==========================================
-    // Update Refund Request Status
-    // ==========================================
+    /*
+    |--------------------------------------------------------------------------
+    | Update Refund Request Status
+    |--------------------------------------------------------------------------
+    */
 
     public function updateStatus(Request $request, $id)
     {
-        $request->validate([
-
+        $validated = $request->validate([
             'status' => [
                 'required',
                 'in:approved,rejected,processing,refunded',
@@ -106,6 +97,7 @@ class AdminRefundController extends Controller
                 'numeric',
                 'min:0.01',
                 'decimal:0,2',
+                'max:9999999999.99',
             ],
 
             'admin_note' => [
@@ -113,257 +105,329 @@ class AdminRefundController extends Controller
                 'string',
                 'max:2000',
             ],
-
         ]);
 
+        $result = DB::transaction(function () use ($validated, $id) {
 
-        $result = DB::transaction(function () use ($request, $id) {
+            /*
+            |--------------------------------------------------------------------------
+            | 1. Find and Lock Order
+            |--------------------------------------------------------------------------
+            */
 
-            // Find Refund Request
             $refundOrderId = OrderRefund::whereKey($id)
                 ->value('order_id');
 
             if (!$refundOrderId) {
-
                 return [
                     'success' => false,
                     'message' => 'Refund request not found.',
                 ];
-
             }
 
-
-            // Lock Order
+            // Lock Order First
             $order = Order::whereKey($refundOrderId)
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->first();
 
+            if (!$order) {
+                return [
+                    'success' => false,
+                    'message' => 'Order not found.',
+                ];
+            }
 
-            // Lock Refund Request
+            /*
+            |--------------------------------------------------------------------------
+            | 2. Lock Refund Request
+            |--------------------------------------------------------------------------
+            */
+
             $refund = OrderRefund::whereKey($id)
+                ->where('order_id', $order->id)
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->first();
 
+            if (!$refund) {
+                return [
+                    'success' => false,
+                    'message' => 'Refund request not found.',
+                ];
+            }
 
             // Only Standalone Refund Requests
             if ($refund->order_return_id !== null) {
-
                 return [
                     'success' => false,
                     'message' => 'Return-related refunds must be managed separately.',
                 ];
-
             }
-
 
             // Only Cancelled Orders
             if ($order->status !== 'cancelled') {
-
                 return [
                     'success' => false,
                     'message' => 'Only cancelled orders can be processed for this refund.',
                 ];
-
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | 3. Valid Refund Status Transitions
+            |--------------------------------------------------------------------------
+            */
 
-            // Check Valid Status Transition
             $allowedTransitions = [
-
-                'pending' => [
-                    'approved',
-                    'rejected',
-                ],
-
-                'approved' => [
-                    'processing',
-                ],
-
-                'processing' => [
-                    'refunded',
-                ],
-
+                'pending' => ['approved', 'rejected'],
+                'approved' => ['processing'],
+                'processing' => ['refunded'],
                 'rejected' => [],
-
                 'refunded' => [],
-
             ];
 
-
             $currentStatus = $refund->status;
-            $newStatus = $request->status;
+            $newStatus = $validated['status'];
 
-
+            // Prevent Duplicate Completion and Invalid Transitions
             if (!in_array(
                 $newStatus,
                 $allowedTransitions[$currentStatus] ?? [],
                 true
             )) {
-
                 return [
                     'success' => false,
                     'message' => 'This refund request cannot be updated to the selected status.',
                 ];
-
             }
 
-
-            // Payment Must Be Paid
+            // Payment Must Be Paid Except for Rejection
             if (
                 $newStatus !== 'rejected'
                 && $order->payment_status !== 'paid'
             ) {
-
                 return [
                     'success' => false,
                     'message' => 'Only paid orders can be processed for a refund.',
                 ];
-
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | 4. Prevent Conflicting Active Refund Requests
+            |--------------------------------------------------------------------------
+            */
 
-            // ==================================
-            // Approve Refund
-            // ==================================
+            // Rejection Is Allowed to Resolve Existing Conflicts
+            if ($newStatus !== 'rejected') {
+
+                // Check Other Active Refund Management Requests
+                $otherActiveRefund = $order->orderRefunds()
+                    ->where('id', '!=', $refund->id)
+                    ->whereIn('status', [
+                        'pending',
+                        'approved',
+                        'processing',
+                    ])
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($otherActiveRefund) {
+                    return [
+                        'success' => false,
+                        'message' => 'Another active refund request exists for this order. Please review it before proceeding.',
+                    ];
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | New Protection: Check Active Legacy Return Refund
+                |--------------------------------------------------------------------------
+                |
+                | If another refund is pending or processing in the
+                | legacy Return Management system, the standalone
+                | refund cannot be approved, processed or completed.
+                |
+                */
+
+                $activeLegacyRefund = OrderReturn::query()
+                    ->where('order_id', $order->id)
+                    ->whereIn('refund_status', [
+                        'pending',
+                        'processing',
+                    ])
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($activeLegacyRefund) {
+                    return [
+                        'success' => false,
+                        'message' => 'A return refund is currently pending or processing for this order. Please resolve it before proceeding with this refund request.',
+                    ];
+                }
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | 5. Calculate Unified Refund Balance
+            |--------------------------------------------------------------------------
+            */
+
+            $orderTotalPaisa = $this->amountInPaisa(
+                $order->total
+            );
+
+            $totalRefundedPaisa = $this->amountInPaisa(
+                $order->getTotalRefundedAmount()
+            );
+
+            $remainingPaisa = max(
+                0,
+                $orderTotalPaisa - $totalRefundedPaisa
+            );
+
+            $requestedPaisa = $this->amountInPaisa(
+                $refund->requested_amount
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | 6. Approve Refund
+            |--------------------------------------------------------------------------
+            */
 
             if ($newStatus === 'approved') {
 
-                if (!$request->filled('approved_amount')) {
-
+                if (!isset($validated['approved_amount'])) {
                     return [
                         'success' => false,
                         'message' => 'Please enter an approved refund amount.',
                     ];
-
                 }
 
-                $approvedAmount = $this->amountInPaisa(
-                    $request->approved_amount
+                $approvedPaisa = $this->amountInPaisa(
+                    $validated['approved_amount']
                 );
 
-                $requestedAmount = $this->amountInPaisa(
-                    $refund->requested_amount
-                );
+                if ($approvedPaisa <= 0) {
+                    return [
+                        'success' => false,
+                        'message' => 'Approved refund amount must be greater than zero.',
+                    ];
+                }
 
-                $orderTotal = $this->amountInPaisa(
-                    $order->total
-                );
-
-
-                if ($approvedAmount > $requestedAmount) {
-
+                if ($approvedPaisa > $requestedPaisa) {
                     return [
                         'success' => false,
                         'message' => 'Approved amount cannot exceed the requested refund amount.',
                     ];
-
                 }
 
-
-                if ($approvedAmount > $orderTotal) {
-
+                if ($approvedPaisa > $remainingPaisa) {
                     return [
                         'success' => false,
-                        'message' => 'Approved amount cannot exceed the order total.',
+                        'message' => 'Approved amount cannot exceed the remaining refundable balance of ৳'
+                            . $this->paisaToAmount($remainingPaisa)
+                            . '.',
                     ];
-
                 }
 
-
-                $refund->approved_amount = $request->approved_amount;
-
+                // Save Normalized Approved Amount
+                $refund->approved_amount = $this->paisaToAmount(
+                    $approvedPaisa
+                );
             }
 
-
-            // ==================================
-            // Reject Refund
-            // ==================================
+            /*
+            |--------------------------------------------------------------------------
+            | 7. Reject Refund
+            |--------------------------------------------------------------------------
+            */
 
             if ($newStatus === 'rejected') {
 
-                if (trim($request->admin_note ?? '') === '') {
-
+                if (trim($validated['admin_note'] ?? '') === '') {
                     return [
                         'success' => false,
                         'message' => 'Please provide an admin note explaining why the refund was rejected.',
                     ];
-
                 }
-
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | 8. Start Processing or Complete Refund
+            |--------------------------------------------------------------------------
+            */
 
-            // ==================================
-            // Complete Refund
-            // ==================================
-
-            if ($newStatus === 'refunded') {
+            if (in_array(
+                $newStatus,
+                ['processing', 'refunded'],
+                true
+            )) {
 
                 if ($refund->approved_amount === null) {
-
                     return [
                         'success' => false,
                         'message' => 'No approved refund amount was found.',
                     ];
-
                 }
 
-
-                $approvedAmount = $this->amountInPaisa(
+                $approvedPaisa = $this->amountInPaisa(
                     $refund->approved_amount
                 );
 
-                $orderTotal = $this->amountInPaisa(
-                    $order->total
-                );
-
-
+                // Recheck Requested Amount and Remaining Balance
                 if (
-                    $approvedAmount <= 0
-                    || $approvedAmount > $orderTotal
+                    $approvedPaisa <= 0
+                    || $approvedPaisa > $requestedPaisa
+                    || $approvedPaisa > $remainingPaisa
                 ) {
-
                     return [
                         'success' => false,
-                        'message' => 'The approved refund amount is invalid.',
+                        'message' => 'The approved refund amount is invalid or exceeds the remaining refundable balance.',
                     ];
-
                 }
+            }
 
+            /*
+            |--------------------------------------------------------------------------
+            | 9. Complete Refund
+            |--------------------------------------------------------------------------
+            */
 
-                // Save Refund Completion Date
+            if ($newStatus === 'refunded') {
+
+                $newTotalRefundedPaisa =
+                    $totalRefundedPaisa + $approvedPaisa;
+
+                $newRemainingPaisa =
+                    $orderTotalPaisa - $newTotalRefundedPaisa;
+
+                // Save Completion Date
                 $refund->refunded_at = now();
 
-
                 // Full Refund
-                if ($approvedAmount === $orderTotal) {
-
+                if ($newRemainingPaisa === 0) {
                     $order->payment_status = 'refunded';
-
                     $order->save();
-
                 }
 
-
-                // Partial Refund
-                // Payment Status remains paid.
+                // Partial Refund Keeps Payment Status Paid
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | 10. Save Refund Status and Admin Note
+            |--------------------------------------------------------------------------
+            */
 
-            // Update Refund Status
             $refund->status = $newStatus;
 
-
-            // Update Admin Note If Provided
-            if ($request->filled('admin_note')) {
-
-                $refund->admin_note = $request->admin_note;
-
+            if (!empty($validated['admin_note'])) {
+                $refund->admin_note = $validated['admin_note'];
             }
 
-
             $refund->save();
-
 
             return [
                 'success' => true,
@@ -372,38 +436,51 @@ class AdminRefundController extends Controller
                     . ' successfully.',
             ];
 
-        });
+        }, 3);
 
-
-        // Error Response
+        // Handle Business Logic Errors
         if (!$result['success']) {
-
             return back()->with('error', $result['message']);
-
         }
 
-
-        // Success Response
         return back()->with('success', $result['message']);
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Convert Taka to Integer Paisa
+    |--------------------------------------------------------------------------
+    */
 
-    // ==========================================
-    // Convert Taka to Paisa
-    // ==========================================
-
-    private function amountInPaisa($amount)
+    private function amountInPaisa($amount): int
     {
-        $parts = explode('.', (string) $amount);
+        $amount = (string) ($amount ?? '0');
+
+        $parts = explode('.', $amount);
 
         $taka = (int) $parts[0];
 
-        $paisa = (int) str_pad(
-            $parts[1] ?? '',
+        $paisa = str_pad(
+            substr($parts[1] ?? '', 0, 2),
             2,
             '0'
         );
 
-        return ($taka * 100) + $paisa;
+        return ($taka * 100) + (int) $paisa;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Convert Integer Paisa to Taka
+    |--------------------------------------------------------------------------
+    */
+
+    private function paisaToAmount(int $paisa): string
+    {
+        return sprintf(
+            '%d.%02d',
+            intdiv($paisa, 100),
+            $paisa % 100
+        );
     }
 }

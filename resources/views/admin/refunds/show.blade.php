@@ -50,20 +50,64 @@
             'cancelled' => 'danger',
         ];
 
-        $maxRefundAmount = number_format(
-            min(
-                (float) $refund->requested_amount,
-                (float) ($order->total ?? 0)
-            ),
-            2,
-            '.',
-            ''
-        );
+        // Unified balance comes from the Order model.
+        // Order total remains the current system's paid-amount proxy.
+        $originalPaidAmount = $order ? (string) $order->total : '0.00';
+        $totalRefundedAmount = $order ? $order->getTotalRefundedAmount() : '0.00';
+        $remainingRefundableAmount = $order ? $order->getRemainingRefundableAmount() : '0.00';
+        $isFullyRefunded = $order ? $order->isFullyRefunded() : false;
+
+        // Check other active standalone or linked refund requests.
+        // Exclude the current refund request.
+        $otherActiveRefunds = $order
+            ? $order->orderRefunds()
+                ->where('id', '!=', $refund->id)
+                ->whereIn('status', ['pending', 'approved', 'processing'])
+                ->orderBy('id')
+                ->get()
+            : collect();
+
+        // Check active legacy Return Refund records.
+        // Use the raw database refund_status, not a display accessor.
+        $activeLegacyReturns = $order
+            ? \App\Models\OrderReturn::query()
+                ->where('order_id', $order->id)
+                ->whereIn('refund_status', ['pending', 'processing'])
+                ->orderBy('id')
+                ->get()
+            : collect();
+
+        $hasOtherActiveRefund = $otherActiveRefunds->isNotEmpty();
+        $hasActiveLegacyRefund = $activeLegacyReturns->isNotEmpty();
+        $hasRefundConflict = $hasOtherActiveRefund || $hasActiveLegacyRefund;
+
+        // Compare decimal amounts in paisa.
+        $toPaisa = static function ($amount): int {
+            $parts = explode('.', (string) ($amount ?? '0'));
+            return ((int) $parts[0] * 100)
+                + (int) str_pad(substr($parts[1] ?? '', 0, 2), 2, '0');
+        };
+
+        $requestedPaisa = $toPaisa($refund->requested_amount);
+        $remainingPaisa = $toPaisa($remainingRefundableAmount);
+        $approvedPaisa = $toPaisa($refund->approved_amount);
+
+        $maxPaisa = max(0, min($requestedPaisa, $remainingPaisa));
+        $maxRefundAmount = sprintf('%d.%02d', intdiv($maxPaisa, 100), $maxPaisa % 100);
+
+        $hasRefundableBalance = $remainingPaisa > 0 && $requestedPaisa > 0;
+
+        $approvedAmountWithinBalance = $approvedPaisa > 0
+            && $approvedPaisa <= $remainingPaisa
+            && $approvedPaisa <= $requestedPaisa;
 
         $canManageRefund = $order
             && $order->status === 'cancelled'
             && $order->payment_status === 'paid'
             && is_null($refund->order_return_id);
+
+        // Pending requests can still be rejected even when a conflict exists.
+        $canProcessRefund = $canManageRefund && !$hasRefundConflict;
     @endphp
 
     <div class="container-fluid">
@@ -71,89 +115,62 @@
         {{-- Page Title --}}
         <div class="row">
             <div class="col-12">
-
                 <div class="page-title-box d-flex justify-content-between">
 
-                    <h4 class="font-size-18">
-                        Refund Request Details
-                    </h4>
+                    <h4 class="font-size-18">Refund Request Details</h4>
 
                     <a href="{{ route('admin.refunds.index') }}"
                        class="btn btn-secondary btn-sm">
-
                         <i class="fas fa-arrow-left"></i>
                         Back to Refund Requests
-
                     </a>
 
                 </div>
-
             </div>
         </div>
 
         {{-- Success Message --}}
         @if(session('success'))
-
             <div class="alert alert-success">
-
                 <i class="fas fa-check-circle"></i>
-
                 {{ session('success') }}
-
             </div>
-
         @endif
 
         {{-- Error Message --}}
         @if(session('error'))
-
             <div class="alert alert-danger">
-
                 <i class="fas fa-exclamation-circle"></i>
-
                 {{ session('error') }}
-
             </div>
-
         @endif
 
         {{-- Validation Errors --}}
         @if($errors->any())
-
             <div class="alert alert-danger">
-
                 <strong>
                     <i class="fas fa-exclamation-triangle"></i>
                     Please fix the following errors:
                 </strong>
 
                 <ul class="mb-0 mt-2">
-
                     @foreach($errors->all() as $error)
-
                         <li>{{ $error }}</li>
-
                     @endforeach
-
                 </ul>
-
             </div>
-
         @endif
 
         <div class="row">
 
             {{-- Customer Information --}}
             <div class="col-lg-6">
-
                 <div class="card">
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">
-
                             <i class="fas fa-user"></i>
                             Customer Information
-
                         </h4>
 
                         <p>
@@ -178,20 +195,16 @@
 
                     </div>
                 </div>
-
             </div>
 
             {{-- Order Information --}}
             <div class="col-lg-6">
-
                 <div class="card">
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">
-
                             <i class="fas fa-shopping-cart"></i>
                             Order Information
-
                         </h4>
 
                         <p>
@@ -201,22 +214,16 @@
 
                         <p>
                             <strong>Order Date:</strong>
-
                             {{ $order && $order->created_at
                                 ? $order->created_at->format('d M Y, h:i A')
                                 : 'N/A' }}
-
                         </p>
 
                         <p>
                             <strong>Order Status:</strong>
-
                             <span class="badge badge-{{ $orderStatusColors[$order->status ?? ''] ?? 'secondary' }}">
-
                                 {{ ucfirst($order->status ?? 'N/A') }}
-
                             </span>
-
                         </p>
 
                         <hr>
@@ -232,16 +239,12 @@
                         </p>
 
                         <h4 class="mb-0">
-
                             <strong>Grand Total:</strong>
-
                             ৳{{ number_format($order->total ?? 0, 2) }}
-
                         </h4>
 
                     </div>
                 </div>
-
             </div>
 
         </div>
@@ -250,24 +253,19 @@
 
             {{-- Payment Information --}}
             <div class="col-lg-6">
-
                 <div class="card">
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">
-
                             <i class="fas fa-money-bill-wave"></i>
                             Payment Information
-
                         </h4>
 
                         <p>
                             <strong>Payment Method:</strong>
-
                             {{ $paymentMethods[$order->payment_method ?? '']
                                 ?? $order->payment_method
                                 ?? 'N/A' }}
-
                         </p>
 
                         <p>
@@ -282,62 +280,77 @@
 
                         <p>
                             <strong>Order Payment Amount:</strong>
-
                             <span class="text-success">
-
-                                <strong>
-                                    ৳{{ number_format($order->total ?? 0, 2) }}
-                                </strong>
-
+                                <strong>৳{{ number_format($order->total ?? 0, 2) }}</strong>
                             </span>
+                        </p>
 
+                        <hr>
+
+                        <h5 class="mb-3">Unified Order Refund Balance</h5>
+
+                        <p>
+                            <strong>Original Paid Amount:</strong>
+                            ৳{{ number_format((float) $originalPaidAmount, 2) }}
+                        </p>
+
+                        <p>
+                            <strong>Total Refunded Amount (Completed):</strong>
+                            <strong class="text-success">
+                                ৳{{ number_format((float) $totalRefundedAmount, 2) }}
+                            </strong>
+                        </p>
+
+                        <p>
+                            <strong>Remaining Refundable Amount:</strong>
+                            <strong class="text-primary">
+                                ৳{{ number_format((float) $remainingRefundableAmount, 2) }}
+                            </strong>
+                        </p>
+
+                        @if($isFullyRefunded)
+                            <span class="badge badge-success">Fully Refunded</span>
+                        @elseif($toPaisa($totalRefundedAmount) > 0)
+                            <span class="badge badge-warning">Partially Refunded</span>
+                        @else
+                            <span class="badge badge-secondary">No Completed Refund</span>
+                        @endif
+
+                        <p class="small text-muted mt-2">
+                            Completed Standalone Refunds and eligible completed Legacy Return
+                            Refunds are included according to the Order model. Active and rejected
+                            requests are not deducted.
                         </p>
 
                         <p>
                             <strong>Payment Status:</strong>
-
                             <span class="badge badge-{{ $paymentStatusColors[$order->payment_status ?? ''] ?? 'secondary' }}">
-
                                 {{ ucfirst($order->payment_status ?? 'N/A') }}
-
                             </span>
-
                         </p>
 
                         <p class="mb-0">
-
                             <strong>Payment Verified At:</strong>
 
                             @if($order && $order->payment_verified_at)
-
                                 {{ $order->payment_verified_at->format('d M Y, h:i A') }}
-
                             @else
-
-                                <span class="text-muted">
-                                    Not verified yet
-                                </span>
-
+                                <span class="text-muted">Not verified yet</span>
                             @endif
-
                         </p>
 
                     </div>
                 </div>
-
             </div>
 
             {{-- Refund Information --}}
             <div class="col-lg-6">
-
                 <div class="card">
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">
-
                             <i class="fas fa-money-check-alt"></i>
                             Refund Information
-
                         </h4>
 
                         <p>
@@ -347,85 +360,214 @@
 
                         <p>
                             <strong>Requested Amount:</strong>
-
                             <strong class="text-primary">
                                 ৳{{ number_format($refund->requested_amount, 2) }}
                             </strong>
-
                         </p>
 
                         <p>
                             <strong>Approved Amount:</strong>
 
                             @if($refund->approved_amount !== null)
-
                                 <strong class="text-success">
                                     ৳{{ number_format($refund->approved_amount, 2) }}
                                 </strong>
-
                             @else
-
-                                <span class="text-muted">
-                                    Not approved yet
-                                </span>
-
+                                <span class="text-muted">Not approved yet</span>
                             @endif
-
                         </p>
 
                         <p>
                             <strong>Refund Method:</strong>
-
-                            {{ $refundMethods[$refund->refund_method]
-                                ?? $refund->refund_method }}
-
+                            {{ $refundMethods[$refund->refund_method] ?? $refund->refund_method }}
                         </p>
 
-                        <p>
-                            <strong>Refund Account Number:</strong>
-                        </p>
+                        <p><strong>Refund Account Number:</strong></p>
 
                         <div class="alert alert-light"
                              style="white-space: pre-line;">{{ $refund->refund_account ?: 'N/A' }}</div>
 
                         <p class="mb-0">
-
                             <strong>Refunded At:</strong>
 
                             @if($refund->refunded_at)
-
                                 {{ $refund->refunded_at->format('d M Y, h:i A') }}
-
                             @else
-
-                                <span class="text-muted">
-                                    Not refunded yet
-                                </span>
-
+                                <span class="text-muted">Not refunded yet</span>
                             @endif
-
                         </p>
 
                     </div>
                 </div>
-
             </div>
 
         </div>
 
-        {{-- Refund Request Information --}}
+        {{-- Unified Refund Conflict Information --}}
         <div class="row">
-
             <div class="col-12">
-
                 <div class="card">
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Refund Conflict &amp; Approval Limit
+                        </h4>
 
+                        <p>
+                            <strong>Current Requested Amount:</strong>
+                            ৳{{ number_format($refund->requested_amount, 2) }}
+                        </p>
+
+                        <p>
+                            <strong>Current Remaining Refundable Amount:</strong>
+                            ৳{{ number_format((float) $remainingRefundableAmount, 2) }}
+                        </p>
+
+                        <p>
+                            <strong>Maximum Approvable Amount:</strong>
+                            <strong class="text-primary">
+                                ৳{{ number_format((float) $maxRefundAmount, 2) }}
+                            </strong>
+                        </p>
+
+                        @if($hasRefundConflict)
+
+                            <div class="alert alert-warning">
+                                <strong>Active Refund Conflict Detected</strong>
+
+                                <p class="mt-2 mb-0">
+                                    Another active refund exists for this order.
+                                    Approval, processing and completion controls are hidden
+                                    until the conflict is resolved.
+                                    Pending standalone requests can still be rejected.
+                                </p>
+                            </div>
+
+                            @if($hasOtherActiveRefund)
+                                <h5 class="mt-3">Other Active Refund Requests</h5>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered">
+                                        <thead class="thead-light">
+                                        <tr>
+                                            <th>Refund ID</th>
+                                            <th>Workflow</th>
+                                            <th>Requested</th>
+                                            <th>Approved</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        @foreach($otherActiveRefunds as $otherRefund)
+                                            <tr>
+                                                <td>#{{ $otherRefund->id }}</td>
+                                                <td>
+                                                    {{ $otherRefund->order_return_id
+                                                        ? 'Linked Return'
+                                                        : 'Standalone' }}
+                                                </td>
+                                                <td>
+                                                    ৳{{ number_format($otherRefund->requested_amount, 2) }}
+                                                </td>
+                                                <td>
+                                                    @if($otherRefund->approved_amount !== null)
+                                                        ৳{{ number_format($otherRefund->approved_amount, 2) }}
+                                                    @else
+                                                        —
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                        <span class="badge badge-{{ $refundStatusColors[$otherRefund->status] ?? 'secondary' }}">
+                                                            {{ ucfirst($otherRefund->status) }}
+                                                        </span>
+                                                </td>
+                                                <td>
+                                                    <a href="{{ route('admin.refunds.show', $otherRefund->id) }}"
+                                                       class="btn btn-info btn-sm">
+                                                        View
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+
+                            @if($hasActiveLegacyRefund)
+                                <h5 class="mt-4">Active Legacy Return Refunds</h5>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered">
+                                        <thead class="thead-light">
+                                        <tr>
+                                            <th>Return ID</th>
+                                            <th>Return Status</th>
+                                            <th>Legacy Refund Status</th>
+                                            <th>Legacy Refund Amount</th>
+                                            <th>Action</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        @foreach($activeLegacyReturns as $legacyReturn)
+                                            <tr>
+                                                <td>#{{ $legacyReturn->id }}</td>
+                                                <td>{{ ucfirst($legacyReturn->status) }}</td>
+                                                <td>
+                                                        <span class="badge badge-{{ $refundStatusColors[$legacyReturn->refund_status] ?? 'secondary' }}">
+                                                            {{ ucfirst($legacyReturn->refund_status) }}
+                                                        </span>
+                                                </td>
+                                                <td>
+                                                    @if($legacyReturn->refund_amount !== null)
+                                                        ৳{{ number_format($legacyReturn->refund_amount, 2) }}
+                                                    @else
+                                                        Not specified
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    <a href="{{ route('admin.returns.show', $legacyReturn->id) }}"
+                                                       class="btn btn-info btn-sm">
+                                                        View Return
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+
+                            <p class="text-muted mb-0">
+                                Review the related refund records and verify whether any money
+                                has already been transferred before resolving the conflict.
+                            </p>
+
+                        @else
+
+                            <div class="alert alert-success mb-0">
+                                <i class="fas fa-check-circle"></i>
+                                No other active refund request was found for this order.
+                            </div>
+
+                        @endif
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Refund Request Information --}}
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+
+                        <h4 class="card-title mb-4">
                             <i class="fas fa-file-alt"></i>
                             Refund Request Information
-
                         </h4>
 
                         <p>
@@ -445,210 +587,176 @@
 
                         <p>
                             <strong>Refund Status:</strong>
-
                             <span class="badge badge-{{ $refundStatusColors[$refund->status] ?? 'secondary' }}">
-
                                 {{ ucfirst($refund->status) }}
-
                             </span>
-
                         </p>
 
-                        <p>
-                            <strong>Refund Reason:</strong>
-                        </p>
+                        <p><strong>Refund Reason:</strong></p>
 
                         <div class="alert alert-light">
-
-                            {{ $refundReasons[$refund->reason]
-                                ?? $refund->reason }}
-
+                            {{ $refundReasons[$refund->reason] ?? $refund->reason }}
                         </div>
 
-                        <p>
-                            <strong>Additional Customer Note:</strong>
-                        </p>
+                        <p><strong>Additional Customer Note:</strong></p>
 
                         <div class="alert alert-light"
                              style="white-space: pre-line;">{{ $refund->customer_note ?: 'No additional note provided.' }}</div>
 
                         @if($refund->admin_note)
-
-                            <p>
-                                <strong>Previous Admin Note:</strong>
-                            </p>
+                            <p><strong>Previous Admin Note:</strong></p>
 
                             <div class="alert alert-info"
                                  style="white-space: pre-line;">{{ $refund->admin_note }}</div>
-
                         @endif
 
                     </div>
                 </div>
-
             </div>
-
         </div>
 
         {{-- Refund Management --}}
         <div class="row">
-
             <div class="col-12">
-
                 <div class="card">
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">
-
                             <i class="fas fa-edit"></i>
                             Refund Management
-
                         </h4>
 
                         <p>
-
                             <strong>Current Refund Status:</strong>
-
                             <span class="badge badge-{{ $refundStatusColors[$refund->status] ?? 'secondary' }}">
-
                                 {{ ucfirst($refund->status) }}
-
                             </span>
-
                         </p>
 
-                        @if(in_array($refund->status, ['refunded', 'rejected']))
+                        {{-- Terminal statuses --}}
+                        @if(in_array($refund->status, ['refunded', 'rejected'], true))
 
                             <div class="alert alert-secondary mb-0">
-
                                 <i class="fas fa-lock"></i>
-
                                 This refund request is already
                                 <strong>{{ ucfirst($refund->status) }}</strong>.
-
                                 Its status can no longer be changed.
-
                             </div>
 
+                            {{-- Ineligible workflow or order --}}
                         @elseif(!$canManageRefund)
 
                             <div class="alert alert-warning mb-0">
-
                                 <i class="fas fa-exclamation-triangle"></i>
-
-                                This refund request cannot be updated.
-
-                                Standalone refunds require a cancelled order
-                                with a Paid payment status.
-
+                                This refund request cannot be updated through Standalone Refund Management.
+                                Standalone refunds require a cancelled order with a Paid payment status.
+                                Linked Return Refunds must be reviewed through the applicable return workflow.
                             </div>
 
+                            {{-- Pending --}}
                         @elseif($refund->status === 'pending')
 
-                            <div class="alert alert-warning">
-
-                                <i class="fas fa-info-circle"></i>
-
-                                Please verify the original payment,
-                                refund reason, amount and customer account
-                                before approving this request.
-
-                            </div>
+                            @if($hasRefundConflict)
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    Approval is unavailable because another active refund exists.
+                                    Review the Refund Conflict section above.
+                                    You can still reject this pending request after reviewing it.
+                                </div>
+                            @else
+                                <div class="alert alert-warning">
+                                    <i class="fas fa-info-circle"></i>
+                                    Please verify the original payment, refund reason, amount
+                                    and customer account before approving this request.
+                                </div>
+                            @endif
 
                             <hr>
 
                             {{-- Approve Refund --}}
-                            <h5 class="mb-3">
+                            @if($hasRefundableBalance && $canProcessRefund)
 
-                                <i class="fas fa-check-circle text-success"></i>
-                                Approve Refund
-
-                            </h5>
-
-                            <form action="{{ route('admin.refunds.updateStatus', $refund->id) }}"
-                                  method="POST">
-
-                                @csrf
-
-                                <input type="hidden"
-                                       name="status"
-                                       value="approved">
-
-                                <div class="form-group">
-
-                                    <label for="approved_amount">
-
-                                        <strong>Approved Refund Amount (৳)</strong>
-
-                                    </label>
-
-                                    <input type="number"
-                                           name="approved_amount"
-                                           id="approved_amount"
-                                           class="form-control"
-                                           step="0.01"
-                                           min="0.01"
-                                           max="{{ $maxRefundAmount }}"
-                                           value="{{ old('approved_amount') }}"
-                                           placeholder="Enter approved refund amount"
-                                           required>
-
-                                    <small class="text-muted">
-
-                                        Requested Amount:
-                                        ৳{{ number_format($refund->requested_amount, 2) }}
-
-                                        |
-
-                                        Order Total:
-                                        ৳{{ number_format($order->total, 2) }}
-
-                                    </small>
-
-                                </div>
-
-                                <div class="form-group">
-
-                                    <label for="approve_admin_note">
-
-                                        <strong>Admin Note (Optional)</strong>
-
-                                    </label>
-
-                                    <textarea name="admin_note"
-                                              id="approve_admin_note"
-                                              class="form-control"
-                                              rows="3"
-                                              maxlength="2000"
-                                              placeholder="Write refund approval notes here..."></textarea>
-
-                                    <small class="text-muted">
-
-                                        This note will be visible to the customer.
-
-                                    </small>
-
-                                </div>
-
-                                <button type="submit"
-                                        class="btn btn-success"
-                                        onclick="return confirm('Are you sure you want to approve this refund request?')">
-
-                                    <i class="fas fa-check-circle"></i>
+                                <h5 class="mb-3">
+                                    <i class="fas fa-check-circle text-success"></i>
                                     Approve Refund
+                                </h5>
 
-                                </button>
+                                <form action="{{ route('admin.refunds.updateStatus', $refund->id) }}"
+                                      method="POST">
 
-                            </form>
+                                    @csrf
 
-                            <hr class="mt-4 mb-4">
+                                    <input type="hidden" name="status" value="approved">
 
-                            {{-- Reject Refund --}}
+                                    <div class="form-group">
+                                        <label for="approved_amount">
+                                            <strong>Approved Refund Amount (৳)</strong>
+                                        </label>
+
+                                        <input type="number"
+                                               name="approved_amount"
+                                               id="approved_amount"
+                                               class="form-control"
+                                               step="0.01"
+                                               min="0.01"
+                                               max="{{ $maxRefundAmount }}"
+                                               value="{{ old('approved_amount') }}"
+                                               placeholder="Enter approved refund amount"
+                                               required>
+
+                                        <small class="text-muted">
+                                            Requested Amount:
+                                            ৳{{ number_format($refund->requested_amount, 2) }}
+                                            |
+                                            Remaining Refundable Amount:
+                                            ৳{{ number_format((float) $remainingRefundableAmount, 2) }}
+                                            |
+                                            Maximum Approvable Amount:
+                                            ৳{{ number_format((float) $maxRefundAmount, 2) }}
+                                        </small>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="approve_admin_note">
+                                            <strong>Admin Note (Optional)</strong>
+                                        </label>
+
+                                        <textarea name="admin_note"
+                                                  id="approve_admin_note"
+                                                  class="form-control"
+                                                  rows="3"
+                                                  maxlength="2000"
+                                                  placeholder="Write refund approval notes here..."></textarea>
+
+                                        <small class="text-muted">
+                                            This note will be visible to the customer.
+                                        </small>
+                                    </div>
+
+                                    <button type="submit"
+                                            class="btn btn-success"
+                                            onclick="return confirm('Are you sure you want to approve this refund request?')">
+                                        <i class="fas fa-check-circle"></i>
+                                        Approve Refund
+                                    </button>
+
+                                </form>
+
+                                <hr class="mt-4 mb-4">
+
+                            @elseif(!$hasRefundableBalance)
+
+                                <div class="alert alert-warning">
+                                    No refundable balance remains, or the requested amount is invalid.
+                                    This request cannot be approved. You may reject it after reviewing the order.
+                                </div>
+
+                            @endif
+
+                            {{-- Reject Refund remains available for pending requests --}}
                             <h5 class="mb-3">
-
                                 <i class="fas fa-times-circle text-danger"></i>
                                 Reject Refund
-
                             </h5>
 
                             <form action="{{ route('admin.refunds.updateStatus', $refund->id) }}"
@@ -656,16 +764,11 @@
 
                                 @csrf
 
-                                <input type="hidden"
-                                       name="status"
-                                       value="rejected">
+                                <input type="hidden" name="status" value="rejected">
 
                                 <div class="form-group">
-
                                     <label for="reject_admin_note">
-
                                         <strong>Rejection Reason</strong>
-
                                     </label>
 
                                     <textarea name="admin_note"
@@ -677,69 +780,67 @@
                                               required></textarea>
 
                                     <small class="text-muted">
-
                                         The customer will be able to see this reason.
-
                                     </small>
-
                                 </div>
 
                                 <button type="submit"
                                         class="btn btn-danger"
                                         onclick="return confirm('Are you sure you want to reject this refund request?')">
-
                                     <i class="fas fa-times-circle"></i>
                                     Reject Refund
-
                                 </button>
 
                             </form>
 
+                            {{-- Approved: invalid amount --}}
+                        @elseif($refund->status === 'approved' && !$approvedAmountWithinBalance)
+
+                            <div class="alert alert-danger">
+                                The approved amount is missing, invalid, exceeds the original requested amount,
+                                or exceeds the current remaining refundable balance.
+                                Do not move this request to Processing. Review the refund records.
+                            </div>
+
+                            {{-- Approved: conflict --}}
+                        @elseif($refund->status === 'approved' && !$canProcessRefund)
+
+                            <div class="alert alert-danger">
+                                Another active refund exists for this order.
+                                Moving this request to Processing is unavailable.
+                                Review the conflict and verify any manual transfers before proceeding.
+                            </div>
+
+                            {{-- Approved: valid --}}
                         @elseif($refund->status === 'approved')
 
                             <div class="alert alert-success">
-
                                 <i class="fas fa-check-circle"></i>
-
                                 This refund request has been approved.
-
                                 You can now move it to Processing.
-
                             </div>
 
                             <p>
-
                                 <strong>Approved Refund Amount:</strong>
-
                                 <strong class="text-success">
                                     ৳{{ number_format($refund->approved_amount, 2) }}
                                 </strong>
-
                             </p>
 
                             <hr>
 
-                            <h5 class="mb-3">
-
-                                Move to Processing
-
-                            </h5>
+                            <h5 class="mb-3">Move to Processing</h5>
 
                             <form action="{{ route('admin.refunds.updateStatus', $refund->id) }}"
                                   method="POST">
 
                                 @csrf
 
-                                <input type="hidden"
-                                       name="status"
-                                       value="processing">
+                                <input type="hidden" name="status" value="processing">
 
                                 <div class="form-group">
-
                                     <label for="processing_admin_note">
-
                                         <strong>Admin Note (Optional)</strong>
-
                                     </label>
 
                                     <textarea name="admin_note"
@@ -750,87 +851,79 @@
                                               placeholder="Write processing notes here..."></textarea>
 
                                     <small class="text-muted">
-
                                         This note will be visible to the customer.
-
                                     </small>
-
                                 </div>
 
                                 <button type="submit"
                                         class="btn btn-primary"
                                         onclick="return confirm('Move this refund request to Processing?')">
-
                                     <i class="fas fa-spinner"></i>
                                     Mark as Processing
-
                                 </button>
 
                             </form>
 
+                            {{-- Processing: invalid amount --}}
+                        @elseif($refund->status === 'processing' && !$approvedAmountWithinBalance)
+
+                            <div class="alert alert-danger">
+                                The approved amount is missing, invalid, exceeds the original requested amount,
+                                or exceeds the current remaining refundable balance.
+                                Do not transfer money or mark this request as refunded.
+                                Review the refund records.
+                            </div>
+
+                            {{-- Processing: conflict --}}
+                        @elseif($refund->status === 'processing' && !$canProcessRefund)
+
+                            <div class="alert alert-danger">
+                                Another active refund exists for this order.
+                                Do not transfer money or mark this request as refunded until
+                                the conflict and any previous transfers have been verified.
+                            </div>
+
+                            {{-- Processing: valid --}}
                         @elseif($refund->status === 'processing')
 
                             <div class="alert alert-warning">
-
                                 <i class="fas fa-exclamation-triangle"></i>
-
                                 This refund is currently being processed.
-
-                                Please transfer the approved amount to the
-                                customer's specified refund account manually.
-
+                                Please transfer the approved amount to the customer's specified
+                                refund account manually.
                             </div>
 
                             <p>
-
                                 <strong>Amount to Refund:</strong>
-
                                 <strong class="text-success">
                                     ৳{{ number_format($refund->approved_amount, 2) }}
                                 </strong>
-
                             </p>
 
                             <p>
-
                                 <strong>Refund Method:</strong>
-
-                                {{ $refundMethods[$refund->refund_method]
-                                    ?? $refund->refund_method }}
-
+                                {{ $refundMethods[$refund->refund_method] ?? $refund->refund_method }}
                             </p>
 
                             <p>
-
                                 <strong>Refund Account:</strong>
-
                                 <span style="white-space: pre-line;">{{ $refund->refund_account }}</span>
-
                             </p>
 
                             <hr>
 
-                            <h5 class="mb-3">
-
-                                Complete Refund
-
-                            </h5>
+                            <h5 class="mb-3">Complete Refund</h5>
 
                             <form action="{{ route('admin.refunds.updateStatus', $refund->id) }}"
                                   method="POST">
 
                                 @csrf
 
-                                <input type="hidden"
-                                       name="status"
-                                       value="refunded">
+                                <input type="hidden" name="status" value="refunded">
 
                                 <div class="form-group">
-
                                     <label for="refunded_admin_note">
-
                                         <strong>Admin Note (Optional)</strong>
-
                                     </label>
 
                                     <textarea name="admin_note"
@@ -841,23 +934,16 @@
                                               placeholder="Write refund completion notes here..."></textarea>
 
                                     <small class="text-muted">
-
-                                        Example: Refund successfully transferred
-                                        to the customer's bKash account.
-
-                                        This note will be visible to the customer.
-
+                                        Example: Refund successfully transferred to the customer's
+                                        bKash account. This note will be visible to the customer.
                                     </small>
-
                                 </div>
 
                                 <button type="submit"
                                         class="btn btn-success"
                                         onclick="return confirm('Have you already transferred the refund amount to the customer? This action cannot be reversed.')">
-
                                     <i class="fas fa-check-circle"></i>
                                     Mark as Refunded
-
                                 </button>
 
                             </form>
@@ -866,124 +952,79 @@
 
                     </div>
                 </div>
-
             </div>
-
         </div>
 
         {{-- Ordered Products --}}
         <div class="row">
-
             <div class="col-12">
-
                 <div class="card">
                     <div class="card-body">
 
                         <h4 class="card-title mb-4">
-
                             <i class="fas fa-box"></i>
                             Ordered Products
-
                         </h4>
 
                         <div class="table-responsive">
-
                             <table class="table table-bordered">
 
                                 <thead class="thead-light">
-
                                 <tr>
-
                                     <th>#</th>
                                     <th>Product Name</th>
                                     <th>SKU</th>
                                     <th>Price</th>
                                     <th>Quantity</th>
                                     <th>Total</th>
-
                                 </tr>
-
                                 </thead>
 
                                 <tbody>
-
                                 @forelse($order->items ?? [] as $item)
-
                                     <tr>
-
                                         <td>{{ $loop->iteration }}</td>
-
                                         <td>{{ $item->product_name }}</td>
-
                                         <td>{{ $item->sku ?: 'N/A' }}</td>
-
-                                        <td>
-                                            ৳{{ number_format($item->price, 2) }}
-                                        </td>
-
+                                        <td>৳{{ number_format($item->price, 2) }}</td>
                                         <td>{{ $item->quantity }}</td>
-
-                                        <td>
-                                            ৳{{ number_format($item->total, 2) }}
-                                        </td>
-
+                                        <td>৳{{ number_format($item->total, 2) }}</td>
                                     </tr>
-
                                 @empty
-
                                     <tr>
-
-                                        <td colspan="6"
-                                            class="text-center">
-
+                                        <td colspan="6" class="text-center">
                                             No products found.
-
                                         </td>
-
                                     </tr>
-
                                 @endforelse
-
                                 </tbody>
 
                             </table>
-
                         </div>
 
                         {{-- Order Total --}}
                         <div class="text-right mt-4">
 
                             <p>
-
                                 <strong>Subtotal:</strong>
-
                                 ৳{{ number_format($order->subtotal ?? 0, 2) }}
-
                             </p>
 
                             <p>
-
                                 <strong>Delivery Charge:</strong>
-
                                 ৳{{ number_format($order->delivery_charge ?? 0, 2) }}
-
                             </p>
 
                             <h4>
-
                                 Grand Total:
-
                                 ৳{{ number_format($order->total ?? 0, 2) }}
-
                             </h4>
 
                         </div>
 
                     </div>
                 </div>
-
             </div>
-
         </div>
 
     </div>

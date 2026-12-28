@@ -357,121 +357,192 @@
 
         </div>
 
-        {{-- Refund Management --}}
+        {{-- ========================================== --}}
+        {{-- Refund Information --}}
+        {{-- ========================================== --}}
+
+        @php
+
+            $refundRequest = $return->effective_refund;
+
+            $refundStatus = $return->effective_refund_status;
+
+            $refundAmount = $return->effective_refund_amount;
+
+            $refundColors = [
+                'not_required' => 'secondary',
+                'pending' => 'warning',
+                'approved' => 'primary',
+                'rejected' => 'danger',
+                'processing' => 'info',
+                'refunded' => 'success',
+            ];
+
+            $refundMethods = [
+                'bkash' => 'bKash',
+                'nagad' => 'Nagad',
+                'bank_transfer' => 'Bank Transfer',
+            ];
+
+        @endphp
+
+
         <div class="row">
 
             <div class="col-12">
 
                 <div class="card">
+
                     <div class="card-body">
 
-                        <h4 class="card-title mb-4">Refund Management</h4>
+                        <h4 class="card-title mb-4">
+                            Refund Information
+                        </h4>
 
+
+                        {{-- Refund Status --}}
                         <p>
-                            <strong>Current Refund Status:</strong>
 
-                            @php
-                                $refundColors = [
-                                    'not_required' => 'secondary',
-                                    'pending' => 'warning',
-                                    'processing' => 'info',
-                                    'refunded' => 'success',
-                                ];
-                            @endphp
+                            <strong>Refund Status:</strong>
 
-                            <span class="badge badge-{{ $refundColors[$return->refund_status] ?? 'secondary' }}">
-                                {{ ucwords(str_replace('_', ' ', $return->refund_status)) }}
+                            <span class="badge badge-{{ $refundColors[$refundStatus] ?? 'secondary' }}">
+
+                                {{ ucwords(str_replace('_', ' ', $refundStatus)) }}
+
                             </span>
 
                         </p>
 
-                        <p>
-                            <strong>Refund Amount:</strong>
 
-                            ৳{{ number_format($return->refund_amount ?? 0, 2) }}
+                        {{-- Refund Amount --}}
+                        <p>
+
+                            <strong>Approved Refund Amount:</strong>
+
+                            @if($refundAmount !== null)
+
+                                ৳{{ number_format($refundAmount, 2) }}
+
+                            @else
+
+                                Not Approved
+
+                            @endif
+
                         </p>
 
-                        @if(in_array($return->status, ['approved', 'completed']))
+
+                        @if($refundRequest)
+
+
+                            {{-- Refund Request ID --}}
+                            <p>
+
+                                <strong>Refund Request ID:</strong>
+
+                                #{{ $refundRequest->id }}
+
+                            </p>
+
+
+                            {{-- Requested Amount --}}
+                            <p>
+
+                                <strong>Requested Refund Amount:</strong>
+
+                                ৳{{ number_format($refundRequest->requested_amount, 2) }}
+
+                            </p>
+
+
+                            {{-- Refund Method --}}
+                            <p>
+
+                                <strong>Refund Method:</strong>
+
+                                {{ $refundMethods[$refundRequest->refund_method] ?? ucfirst($refundRequest->refund_method) }}
+
+                            </p>
+
+
+                            {{-- Refund Request Date --}}
+                            <p>
+
+                                <strong>Refund Request Date:</strong>
+
+                                {{ $refundRequest->created_at->format('d M Y, h:i A') }}
+
+                            </p>
+
+
+                            {{-- Refund Completed Date --}}
+                            @if($refundRequest->refunded_at)
+
+                                <p>
+
+                                    <strong>Refund Completed Date:</strong>
+
+                                    {{ $refundRequest->refunded_at->format('d M Y, h:i A') }}
+
+                                </p>
+
+                            @endif
+
+
+                            {{-- Refund Admin Note --}}
+                            @if($refundRequest->admin_note)
+
+                                <p>
+
+                                    <strong>Refund Admin Note:</strong>
+
+                                </p>
+
+                                <div class="alert alert-info">
+
+                                    {{ $refundRequest->admin_note }}
+
+                                </div>
+
+                            @endif
+
 
                             <hr>
 
-                            <form action="{{ route('admin.returns.updateRefund', $return->id) }}"
-                                  method="POST">
 
-                                @csrf
+                            {{-- Manage Refund Button --}}
+                            <a href="{{ route('admin.refunds.show', $refundRequest->id) }}"
+                               class="btn btn-primary">
 
-                                <div class="form-group">
+                                <i class="fas fa-eye"></i>
 
-                                    <label>
-                                        <strong>Refund Status</strong>
-                                    </label>
+                                View & Manage Refund Request
 
-                                    <select name="refund_status"
-                                            class="form-control"
-                                            required>
+                            </a>
 
-                                        <option value="not_required"
-                                            {{ old('refund_status', $return->refund_status) == 'not_required' ? 'selected' : '' }}>
-                                            Not Required
-                                        </option>
-
-                                        <option value="pending"
-                                            {{ old('refund_status', $return->refund_status) == 'pending' ? 'selected' : '' }}>
-                                            Pending
-                                        </option>
-
-                                        <option value="processing"
-                                            {{ old('refund_status', $return->refund_status) == 'processing' ? 'selected' : '' }}>
-                                            Processing
-                                        </option>
-
-                                        <option value="refunded"
-                                            {{ old('refund_status', $return->refund_status) == 'refunded' ? 'selected' : '' }}>
-                                            Refunded
-                                        </option>
-
-                                    </select>
-
-                                </div>
-
-                                <div class="form-group">
-
-                                    <label>
-                                        <strong>Refund Amount (৳)</strong>
-                                    </label>
-
-                                    <input type="number"
-                                           name="refund_amount"
-                                           class="form-control"
-                                           step="0.01"
-                                           min="0"
-                                           value="{{ old('refund_amount', $return->refund_amount) }}"
-                                           placeholder="Enter refund amount">
-
-                                </div>
-
-                                <button type="submit" class="btn btn-success">
-                                    <i class="fas fa-save"></i>
-                                    Update Refund Information
-                                </button>
-
-                            </form>
 
                         @else
 
-                            <div class="alert alert-warning mb-0">
-                                Refund information can only be updated after
-                                the return request is approved.
+
+                            <div class="alert alert-secondary mb-0">
+
+                                No separate refund request is available for this order.
+
                             </div>
+
 
                         @endif
 
+
                     </div>
+
                 </div>
 
             </div>
 
         </div>
+
+        {{-- End Refund Information --}}
 
     </div>
 

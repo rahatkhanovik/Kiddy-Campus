@@ -9,7 +9,7 @@
         <div class="row">
             <div class="col-12">
                 <div class="page-title-box">
-                    <h4 class="font-size-18">Return & Refund Requests</h4>
+                    <h4 class="font-size-18">Return Management</h4>
                 </div>
             </div>
         </div>
@@ -34,7 +34,9 @@
                 <div class="card">
                     <div class="card-body">
 
-                        <h4 class="card-title mb-4">Customer Return Requests</h4>
+                        <h4 class="card-title mb-4">
+                            Customer Return Requests
+                        </h4>
 
                         {{-- Return Status Filter Buttons --}}
                         <div class="mb-4">
@@ -85,6 +87,7 @@
                             <table class="table table-bordered table-hover">
 
                                 <thead class="thead-light">
+
                                 <tr>
                                     <th>#</th>
                                     <th>Order Number</th>
@@ -96,11 +99,48 @@
                                     <th>Request Date</th>
                                     <th>Action</th>
                                 </tr>
+
                                 </thead>
 
                                 <tbody>
 
                                 @forelse($returns as $return)
+
+                                    @php
+
+                                        // Return Status Colors
+                                        $statusColors = [
+                                            'pending' => 'warning',
+                                            'approved' => 'success',
+                                            'rejected' => 'danger',
+                                            'completed' => 'info',
+                                        ];
+
+                                        // Refund Status Colors
+                                        $refundColors = [
+                                            'not_required' => 'secondary',
+                                            'pending' => 'warning',
+                                            'approved' => 'primary',
+                                            'rejected' => 'danger',
+                                            'processing' => 'info',
+                                            'refunded' => 'success',
+                                        ];
+
+                                        // Get Actual Refund Status
+                                        // From OrderReturn Model Accessor
+                                        $refundStatus = $return->effective_refund_status;
+
+                                        // Refund Status Labels
+                                        $refundLabels = [
+                                            'not_required' => 'Not Required',
+                                            'pending' => 'Pending',
+                                            'approved' => 'Approved',
+                                            'rejected' => 'Rejected',
+                                            'processing' => 'Processing',
+                                            'refunded' => 'Refunded',
+                                        ];
+
+                                    @endphp
 
                                     <tr>
 
@@ -124,36 +164,24 @@
                                             ৳{{ number_format($return->order->total ?? 0, 2) }}
                                         </td>
 
+                                        {{-- Return Status --}}
                                         <td>
 
-                                            @php
-                                                $statusColors = [
-                                                    'pending' => 'warning',
-                                                    'approved' => 'success',
-                                                    'rejected' => 'danger',
-                                                    'completed' => 'info',
-                                                ];
-                                            @endphp
-
                                             <span class="badge badge-{{ $statusColors[$return->status] ?? 'secondary' }}">
+
                                                 {{ ucfirst($return->status) }}
+
                                             </span>
 
                                         </td>
 
+                                        {{-- Synchronized Refund Status --}}
                                         <td>
 
-                                            @php
-                                                $refundColors = [
-                                                    'not_required' => 'secondary',
-                                                    'pending' => 'warning',
-                                                    'processing' => 'info',
-                                                    'refunded' => 'success',
-                                                ];
-                                            @endphp
+                                            <span class="badge badge-{{ $refundColors[$refundStatus] ?? 'secondary' }}">
 
-                                            <span class="badge badge-{{ $refundColors[$return->refund_status] ?? 'secondary' }}">
-                                                {{ ucwords(str_replace('_', ' ', $return->refund_status)) }}
+                                                {{ $refundLabels[$refundStatus] ?? ucfirst($refundStatus ?? 'not_required') }}
+
                                             </span>
 
                                         </td>
@@ -163,10 +191,14 @@
                                         </td>
 
                                         <td>
+
                                             <a href="{{ route('admin.returns.show', $return->id) }}"
                                                class="btn btn-sm btn-primary">
+
                                                 View Details
+
                                             </a>
+
                                         </td>
 
                                     </tr>
