@@ -65,6 +65,10 @@ class CustomerRefundController extends Controller
                 |--------------------------------------------------------------------------
                 | 1. Find and Lock Customer Order
                 |--------------------------------------------------------------------------
+                |
+                | Always lock the parent Order first.
+                | All refund-related operations should follow the same lock order.
+                |
                 */
 
                 $order = auth()->user()
@@ -99,8 +103,12 @@ class CustomerRefundController extends Controller
 
                 /*
                 |--------------------------------------------------------------------------
-                | 2. Prevent Duplicate Active New Refund Requests
+                | 2. Prevent Duplicate Active Refund Requests
                 |--------------------------------------------------------------------------
+                |
+                | The Order is already locked.
+                | Now check and lock any active refund request.
+                |
                 */
 
                 $existingRefund = $order->orderRefunds()
@@ -121,14 +129,11 @@ class CustomerRefundController extends Controller
 
                 /*
                 |--------------------------------------------------------------------------
-                | 3. Prevent Overlapping Legacy Return Refund
+                | 3. Prevent Return and Refund Conflict
                 |--------------------------------------------------------------------------
                 |
-                | A pending or processing refund in the legacy
-                | Return Management system must be resolved before
-                | creating a new standalone refund request.
-                |
-                | Check after locking the Order.
+                | A pending or processing legacy Return Refund
+                | must be resolved before creating a standalone refund.
                 |
                 */
 
@@ -150,12 +155,21 @@ class CustomerRefundController extends Controller
 
                 /*
                 |--------------------------------------------------------------------------
-                | 4. Calculate Unified Remaining Refundable Balance
+                | 4. Get Locked Unified Refund Balance
                 |--------------------------------------------------------------------------
+                |
+                | The Order is locked inside this transaction.
+                |
+                | Use the hardened accounting method from Order.php
+                | to calculate completed standalone and return refunds.
+                |
+                | The true parameter enables locking reads.
+                |
                 */
 
-                $remainingRefundableAmount = $order
-                    ->getRemainingRefundableAmount();
+                $refundBalance = $order->getRefundBalanceSummary(true);
+
+                $remainingRefundableAmount = $refundBalance['remaining_refundable'];
 
                 // Convert Amounts to Integer Paisa
                 $requestedPaisa = $this->amountToPaisa(
@@ -191,6 +205,15 @@ class CustomerRefundController extends Controller
                 |--------------------------------------------------------------------------
                 | 5. Create New Standalone Refund Request
                 |--------------------------------------------------------------------------
+                |
+                | Only create the request after:
+                |
+                | - Customer ownership verification
+                | - Order eligibility verification
+                | - Duplicate refund protection
+                | - Return refund conflict protection
+                | - Locked unified balance verification
+                |
                 */
 
                 OrderRefund::create([
