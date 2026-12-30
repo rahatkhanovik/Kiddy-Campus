@@ -188,20 +188,67 @@ class AdminRefundController extends Controller
                     ];
                 }
 
-                // Only Standalone Refund Requests
-                if ($refund->order_return_id !== null) {
-                    return [
-                        'success' => false,
-                        'message' => 'Return-related refunds must be managed separately.',
-                    ];
-                }
+                /*
+|--------------------------------------------------------------------------
+| Validate Refund Type and Order Eligibility
+|--------------------------------------------------------------------------
+|
+| Standalone Refund:
+| - Cancelled Order
+|
+| Return-Based Refund:
+| - Delivered Order
+| - Valid Return Request
+| - Completed Return
+|
+*/
 
-                // Only Cancelled Orders
-                if ($order->status !== 'cancelled') {
-                    return [
-                        'success' => false,
-                        'message' => 'Only cancelled orders can be processed for this refund.',
-                    ];
+// Standalone Refund Request
+                if ($refund->order_return_id === null) {
+
+                    // Only Cancelled Orders
+                    if ($order->status !== 'cancelled') {
+                        return [
+                            'success' => false,
+                            'message' => 'Only cancelled orders are eligible for standalone refunds.',
+                        ];
+                    }
+
+                } else {
+
+                    // Return-Based Refund Request
+
+                    // Only Delivered Orders
+                    if ($order->status !== 'delivered') {
+                        return [
+                            'success' => false,
+                            'message' => 'Only delivered orders are eligible for return-based refunds.',
+                        ];
+                    }
+
+                    // Lock and Verify the Related Return Request
+                    $returnRequest = OrderReturn::query()
+                        ->where('id', $refund->order_return_id)
+                        ->where('order_id', $order->id)
+                        ->where('user_id', $refund->user_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    // Prevent Invalid Return Relationships
+                    if (!$returnRequest) {
+                        return [
+                            'success' => false,
+                            'message' => 'The related return request is invalid or does not match this refund.',
+                        ];
+                    }
+
+                    // Only Completed Returns Are Eligible
+                    if ($returnRequest->status !== 'completed') {
+                        return [
+                            'success' => false,
+                            'message' => 'Only completed return requests are eligible for refunds.',
+                        ];
+                    }
                 }
 
                 /*

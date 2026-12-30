@@ -404,6 +404,15 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:5,1')
         ->name('customer.orders.refund');
 
+    // Customer Return-Based Refund Request
+
+    Route::post(
+        '/my-account/orders/{order_number}/return-refund',
+        [CustomerRefundController::class, 'storeReturnRefund']
+    )
+        ->middleware('throttle:5,1')
+        ->name('customer.orders.returnRefund');
+
     // ==========================================
     // Customer Profile Management
     // ==========================================
