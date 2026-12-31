@@ -34,7 +34,10 @@ class AdminRefundController extends Controller
 
         // Filter by Refund Method
         if ($request->filled('refund_method')) {
-            $query->where('refund_method', $request->refund_method);
+            $query->where(
+                'refund_method',
+                $request->refund_method
+            );
         }
 
         // Search by Order Number, Customer Name or Refund ID
@@ -46,8 +49,15 @@ class AdminRefundController extends Controller
 
                 $query->whereHas('order', function ($orderQuery) use ($search) {
 
-                    $orderQuery->where('order_number', 'like', '%' . $search . '%')
-                        ->orWhere('customer_name', 'like', '%' . $search . '%');
+                    $orderQuery->where(
+                        'order_number',
+                        'like',
+                        '%' . $search . '%'
+                    )->orWhere(
+                        'customer_name',
+                        'like',
+                        '%' . $search . '%'
+                    );
                 });
 
                 if (ctype_digit($search)) {
@@ -56,9 +66,13 @@ class AdminRefundController extends Controller
             });
         }
 
-        $refunds = $query->paginate(15)->withQueryString();
+        $refunds = $query->paginate(15)
+            ->withQueryString();
 
-        return view('admin.refunds.index', compact('refunds'));
+        return view(
+            'admin.refunds.index',
+            compact('refunds')
+        );
     }
 
     /*
@@ -75,7 +89,10 @@ class AdminRefundController extends Controller
             'orderReturn',
         ])->findOrFail($id);
 
-        return view('admin.refunds.show', compact('refund'));
+        return view(
+            'admin.refunds.show',
+            compact('refund')
+        );
     }
 
     /*
@@ -111,20 +128,15 @@ class AdminRefundController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | 1. Find Refund Order ID
+        | 1. Find Parent Order ID
         |--------------------------------------------------------------------------
-        |
-        | Read the parent Order ID before starting the transaction.
-        |
-        | The Refund will be checked again inside the transaction
-        | after locking the parent Order.
-        |
         */
 
         $refundOrderId = OrderRefund::whereKey($id)
             ->value('order_id');
 
         if (!$refundOrderId) {
+
             return back()->with(
                 'error',
                 'Refund request not found.'
@@ -138,16 +150,25 @@ class AdminRefundController extends Controller
         |
         | Consistent Locking Order:
         |
-        | Order
-        | Refund Request
-        | Other Active Refunds
-        | Legacy Return Refunds
-        | Completed Refund Accounting
+        | - Parent Order
+        | - Refund Request
+        | - Related Return Request
+        | - Other Active Refunds
+        | - Legacy Return Refunds
+        | - Completed Refund Accounting
+        |
+        | Refund Update and Audit Log Creation
+        | will be performed in the same transaction.
         |
         */
 
         $result = DB::transaction(
-            function () use ($validated, $id, $refundOrderId) {
+
+            function () use (
+                $validated,
+                $id,
+                $refundOrderId
+            ) {
 
                 /*
                 |--------------------------------------------------------------------------
@@ -160,6 +181,7 @@ class AdminRefundController extends Controller
                     ->first();
 
                 if (!$order) {
+
                     return [
                         'success' => false,
                         'message' => 'Order not found.',
@@ -170,10 +192,6 @@ class AdminRefundController extends Controller
                 |--------------------------------------------------------------------------
                 | 4. Lock and Recheck Refund Request
                 |--------------------------------------------------------------------------
-                |
-                | Recheck both Refund ID and Order ID inside
-                | the transaction to ensure the relationship is valid.
-                |
                 */
 
                 $refund = OrderRefund::whereKey($id)
@@ -182,6 +200,7 @@ class AdminRefundController extends Controller
                     ->first();
 
                 if (!$refund) {
+
                     return [
                         'success' => false,
                         'message' => 'Refund request not found.',
@@ -189,25 +208,25 @@ class AdminRefundController extends Controller
                 }
 
                 /*
-|--------------------------------------------------------------------------
-| Validate Refund Type and Order Eligibility
-|--------------------------------------------------------------------------
-|
-| Standalone Refund:
-| - Cancelled Order
-|
-| Return-Based Refund:
-| - Delivered Order
-| - Valid Return Request
-| - Completed Return
-|
-*/
+                |--------------------------------------------------------------------------
+                | Validate Refund Type and Order Eligibility
+                |--------------------------------------------------------------------------
+                |
+                | Standalone Refund:
+                | - Cancelled Order
+                |
+                | Return-Based Refund:
+                | - Delivered Order
+                | - Valid Return Request
+                | - Completed Return
+                |
+                */
 
-// Standalone Refund Request
                 if ($refund->order_return_id === null) {
 
-                    // Only Cancelled Orders
+                    // Standalone Refund Request
                     if ($order->status !== 'cancelled') {
+
                         return [
                             'success' => false,
                             'message' => 'Only cancelled orders are eligible for standalone refunds.',
@@ -217,25 +236,33 @@ class AdminRefundController extends Controller
                 } else {
 
                     // Return-Based Refund Request
-
-                    // Only Delivered Orders
                     if ($order->status !== 'delivered') {
+
                         return [
                             'success' => false,
                             'message' => 'Only delivered orders are eligible for return-based refunds.',
                         ];
                     }
 
-                    // Lock and Verify the Related Return Request
+                    // Lock and Verify Related Return Request
                     $returnRequest = OrderReturn::query()
-                        ->where('id', $refund->order_return_id)
-                        ->where('order_id', $order->id)
-                        ->where('user_id', $refund->user_id)
+                        ->where(
+                            'id',
+                            $refund->order_return_id
+                        )
+                        ->where(
+                            'order_id',
+                            $order->id
+                        )
+                        ->where(
+                            'user_id',
+                            $refund->user_id
+                        )
                         ->lockForUpdate()
                         ->first();
 
-                    // Prevent Invalid Return Relationships
                     if (!$returnRequest) {
+
                         return [
                             'success' => false,
                             'message' => 'The related return request is invalid or does not match this refund.',
@@ -243,7 +270,11 @@ class AdminRefundController extends Controller
                     }
 
                     // Only Completed Returns Are Eligible
-                    if ($returnRequest->status !== 'completed') {
+                    if (
+                        $returnRequest->status
+                        !== 'completed'
+                    ) {
+
                         return [
                             'success' => false,
                             'message' => 'Only completed return requests are eligible for refunds.',
@@ -253,11 +284,33 @@ class AdminRefundController extends Controller
 
                 /*
                 |--------------------------------------------------------------------------
-                | 5. Validate Refund Status Transition
+                | 5. Capture Previous Refund State
+                |--------------------------------------------------------------------------
+                |
+                | AUDIT LOG - IMPORTANT
+                |
+                | Capture the original status and approved
+                | amount before modifying the Refund Request.
+                |
+                | These values will be used to create the
+                | Old Status and Old Amount audit records.
+                |
+                */
+
+                $oldStatus = $refund->status;
+
+                $oldAmount = $refund->approved_amount;
+
+                $newStatus = $validated['status'];
+
+                /*
+                |--------------------------------------------------------------------------
+                | Validate Refund Status Transition
                 |--------------------------------------------------------------------------
                 */
 
                 $allowedTransitions = [
+
                     'pending' => [
                         'approved',
                         'rejected',
@@ -276,20 +329,71 @@ class AdminRefundController extends Controller
                     'refunded' => [],
                 ];
 
-                $currentStatus = $refund->status;
-
-                $newStatus = $validated['status'];
-
-                // Prevent Duplicate Completion and Invalid Transitions
+                // Prevent Duplicate and Invalid Transitions
                 if (!in_array(
                     $newStatus,
-                    $allowedTransitions[$currentStatus] ?? [],
+                    $allowedTransitions[$oldStatus] ?? [],
                     true
                 )) {
+
                     return [
                         'success' => false,
                         'message' => 'This refund request cannot be updated to the selected status.',
                     ];
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | Prevent Second Successful Refund for Same Return
+                |--------------------------------------------------------------------------
+                |
+                | Rejection remains available to resolve
+                | historical duplicate requests.
+                |
+                */
+
+                if (
+                    $refund->order_return_id !== null
+                    && $newStatus !== 'rejected'
+                ) {
+
+                    // Check Completed Linked Refunds
+                    $completedLinkedRefund = $order->orderRefunds()
+                        ->where(
+                            'order_return_id',
+                            $refund->order_return_id
+                        )
+                        ->where(
+                            'id',
+                            '!=',
+                            $refund->id
+                        )
+                        ->where(
+                            'status',
+                            'refunded'
+                        )
+                        ->lockForUpdate()
+                        ->first(['id']);
+
+                    if ($completedLinkedRefund) {
+
+                        return [
+                            'success' => false,
+                            'message' => 'This return already has a completed refund. Another refund cannot be approved, processed or completed for the same return.',
+                        ];
+                    }
+
+                    // Check Completed Legacy Refund
+                    if (
+                        $returnRequest->refund_status
+                        === 'refunded'
+                    ) {
+
+                        return [
+                            'success' => false,
+                            'message' => 'This return already has a completed legacy refund. Another refund cannot be approved, processed or completed for the same return.',
+                        ];
+                    }
                 }
 
                 // Payment Must Be Paid Except for Rejection
@@ -297,6 +401,7 @@ class AdminRefundController extends Controller
                     $newStatus !== 'rejected'
                     && $order->payment_status !== 'paid'
                 ) {
+
                     return [
                         'success' => false,
                         'message' => 'Only paid orders can be processed for a refund.',
@@ -307,17 +412,17 @@ class AdminRefundController extends Controller
                 |--------------------------------------------------------------------------
                 | 6. Prevent Conflicting Active Refund Requests
                 |--------------------------------------------------------------------------
-                |
-                | Rejection remains available so that an admin
-                | can resolve existing conflicting requests.
-                |
                 */
 
                 if ($newStatus !== 'rejected') {
 
-                    // Check Other Active Refund Management Requests
+                    // Other Active Refund Management Requests
                     $otherActiveRefund = $order->orderRefunds()
-                        ->where('id', '!=', $refund->id)
+                        ->where(
+                            'id',
+                            '!=',
+                            $refund->id
+                        )
                         ->whereIn('status', [
                             'pending',
                             'approved',
@@ -327,15 +432,19 @@ class AdminRefundController extends Controller
                         ->first();
 
                     if ($otherActiveRefund) {
+
                         return [
                             'success' => false,
                             'message' => 'Another active refund request exists for this order. Please review it before proceeding.',
                         ];
                     }
 
-                    // Check Active Legacy Return Refund
+                    // Active Legacy Return Refund
                     $activeLegacyRefund = OrderReturn::query()
-                        ->where('order_id', $order->id)
+                        ->where(
+                            'order_id',
+                            $order->id
+                        )
                         ->whereIn('refund_status', [
                             'pending',
                             'processing',
@@ -344,6 +453,7 @@ class AdminRefundController extends Controller
                         ->first();
 
                     if ($activeLegacyRefund) {
+
                         return [
                             'success' => false,
                             'message' => 'A return refund is currently pending or processing for this order. Please resolve it before proceeding with this refund request.',
@@ -356,29 +466,28 @@ class AdminRefundController extends Controller
                 | 7. Get Locked Unified Refund Balance
                 |--------------------------------------------------------------------------
                 |
-                | The parent Order is already locked.
+                | Parent Order is already locked.
                 |
-                | Use the centralized hardened accounting method
-                | introduced in Phase 5.17.10(A).
-                |
-                | Completed Order Refunds and eligible Legacy
-                | Return Refunds are included in the calculation.
+                | Includes:
+                | - Completed Order Refunds
+                | - Eligible Legacy Return Refunds
                 |
                 */
 
-                $refundBalance = $order->getRefundBalanceSummary(true);
+                $refundBalance = $order
+                    ->getRefundBalanceSummary(true);
 
-                // Original Paid Amount (Order Total)
+                // Original Paid Amount
                 $orderTotalPaisa = $this->amountInPaisa(
                     $refundBalance['paid_amount']
                 );
 
-                // All Completed Refunds
+                // Total Completed Refunds
                 $totalRefundedPaisa = $this->amountInPaisa(
                     $refundBalance['total_refunded']
                 );
 
-                // Latest Remaining Refundable Balance
+                // Remaining Refundable Balance
                 $remainingPaisa = $this->amountInPaisa(
                     $refundBalance['remaining_refundable']
                 );
@@ -396,7 +505,12 @@ class AdminRefundController extends Controller
 
                 if ($newStatus === 'approved') {
 
-                    if (!isset($validated['approved_amount'])) {
+                    if (
+                        !isset(
+                            $validated['approved_amount']
+                        )
+                    ) {
+
                         return [
                             'success' => false,
                             'message' => 'Please enter an approved refund amount.',
@@ -409,6 +523,7 @@ class AdminRefundController extends Controller
 
                     // Approved Amount Must Be Positive
                     if ($approvedPaisa <= 0) {
+
                         return [
                             'success' => false,
                             'message' => 'Approved refund amount must be greater than zero.',
@@ -416,7 +531,10 @@ class AdminRefundController extends Controller
                     }
 
                     // Prevent Approval Above Requested Amount
-                    if ($approvedPaisa > $requestedPaisa) {
+                    if (
+                        $approvedPaisa > $requestedPaisa
+                    ) {
+
                         return [
                             'success' => false,
                             'message' => 'Approved amount cannot exceed the requested refund amount.',
@@ -424,19 +542,25 @@ class AdminRefundController extends Controller
                     }
 
                     // Prevent Approval Above Remaining Balance
-                    if ($approvedPaisa > $remainingPaisa) {
+                    if (
+                        $approvedPaisa > $remainingPaisa
+                    ) {
+
                         return [
                             'success' => false,
                             'message' => 'Approved amount cannot exceed the remaining refundable balance of ৳'
-                                . $this->paisaToAmount($remainingPaisa)
+                                . $this->paisaToAmount(
+                                    $remainingPaisa
+                                )
                                 . '.',
                         ];
                     }
 
                     // Save Normalized Approved Amount
-                    $refund->approved_amount = $this->paisaToAmount(
-                        $approvedPaisa
-                    );
+                    $refund->approved_amount =
+                        $this->paisaToAmount(
+                            $approvedPaisa
+                        );
                 }
 
                 /*
@@ -447,8 +571,13 @@ class AdminRefundController extends Controller
 
                 if ($newStatus === 'rejected') {
 
-                    // Admin Note Is Required for Rejection
-                    if (trim($validated['admin_note'] ?? '') === '') {
+                    // Admin Note Required for Rejection
+                    if (
+                        trim(
+                            $validated['admin_note'] ?? ''
+                        ) === ''
+                    ) {
+
                         return [
                             'success' => false,
                             'message' => 'Please provide an admin note explaining why the refund was rejected.',
@@ -461,8 +590,8 @@ class AdminRefundController extends Controller
                 | 10. Start Processing or Complete Refund
                 |--------------------------------------------------------------------------
                 |
-                | Recheck the previously approved amount against
-                | the latest locked balance before both actions.
+                | Recheck Approved Amount Against Latest
+                | Locked Refundable Balance.
                 |
                 */
 
@@ -472,7 +601,10 @@ class AdminRefundController extends Controller
                     true
                 )) {
 
-                    if ($refund->approved_amount === null) {
+                    if (
+                        $refund->approved_amount === null
+                    ) {
+
                         return [
                             'success' => false,
                             'message' => 'No approved refund amount was found.',
@@ -483,12 +615,13 @@ class AdminRefundController extends Controller
                         $refund->approved_amount
                     );
 
-                    // Recheck Requested Amount and Remaining Balance
+                    // Recheck Requested Amount and Balance
                     if (
                         $approvedPaisa <= 0
                         || $approvedPaisa > $requestedPaisa
                         || $approvedPaisa > $remainingPaisa
                     ) {
+
                         return [
                             'success' => false,
                             'message' => 'The approved refund amount is invalid or exceeds the remaining refundable balance.',
@@ -504,15 +637,17 @@ class AdminRefundController extends Controller
 
                 if ($newStatus === 'refunded') {
 
-                    // Calculate New Total Completed Refund
+                    // New Total Completed Refund
                     $newTotalRefundedPaisa =
-                        $totalRefundedPaisa + $approvedPaisa;
+                        $totalRefundedPaisa
+                        + $approvedPaisa;
 
-                    // Calculate New Remaining Balance
+                    // New Remaining Balance
                     $newRemainingPaisa =
-                        $orderTotalPaisa - $newTotalRefundedPaisa;
+                        $orderTotalPaisa
+                        - $newTotalRefundedPaisa;
 
-                    // Save Refund Completion Date
+                    // Save Completion Date
                     $refund->refunded_at = now();
 
                     /*
@@ -530,7 +665,8 @@ class AdminRefundController extends Controller
 
                     if ($newRemainingPaisa === 0) {
 
-                        $order->payment_status = 'refunded';
+                        $order->payment_status =
+                            'refunded';
 
                         $order->save();
                     }
@@ -545,7 +681,9 @@ class AdminRefundController extends Controller
                 $refund->status = $newStatus;
 
                 // Preserve Existing Note If New Note Is Empty
-                if (!empty($validated['admin_note'])) {
+                if (!empty(
+                $validated['admin_note']
+                )) {
 
                     $refund->admin_note =
                         $validated['admin_note'];
@@ -555,20 +693,70 @@ class AdminRefundController extends Controller
 
                 /*
                 |--------------------------------------------------------------------------
-                | 13. Return Success Response
+                | 13. Create Admin Refund Audit Log
+                |--------------------------------------------------------------------------
+                |
+                | NEW - PHASE 5.19.6
+                |
+                | Create an audit record only after all
+                | validations and refund updates succeed.
+                |
+                | This operation is inside the same
+                | database transaction.
+                |
+                | If log creation throws an exception,
+                | the entire transaction will rollback.
+                |
+                */
+
+                $refund->logs()->create([
+
+                    // Parent Order ID
+                    'order_id' => $order->id,
+
+                    // Authenticated Admin User ID
+                    'changed_by' => auth()->id(),
+
+                    // Action: approved / rejected /
+                    // processing / refunded
+                    'action' => $newStatus,
+
+                    // Previous Refund Status
+                    'old_status' => $oldStatus,
+
+                    // Updated Refund Status
+                    'new_status' => $refund->status,
+
+                    // Previous Approved Amount
+                    'old_amount' => $oldAmount,
+
+                    // Updated Approved Amount
+                    'new_amount' =>
+                        $refund->approved_amount,
+
+                    // Note Submitted for This Action
+                    'note' =>
+                        $validated['admin_note'] ?? null,
+                ]);
+
+                /*
+                |--------------------------------------------------------------------------
+                | 14. Return Success Response
                 |--------------------------------------------------------------------------
                 */
 
                 return [
+
                     'success' => true,
 
-                    'message' => 'Refund request status updated to '
+                    'message' =>
+                        'Refund request status updated to '
                         . ucfirst($newStatus)
                         . ' successfully.',
                 ];
             },
 
-            // Retry Transaction Up to 3 Times If Deadlock Occurs
+            // Retry Transaction Up to 3 Times
             3
         );
 

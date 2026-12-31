@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OrderRefund extends Model
 {
@@ -45,5 +46,14 @@ class OrderRefund extends Model
     public function orderReturn()
     {
         return $this->belongsTo(OrderReturn::class);
+    }
+
+    // Relationship with Refund Audit Logs
+    public function logs(): HasMany
+    {
+        return $this->hasMany(
+            OrderRefundLog::class,
+            'order_refund_id'
+        )->orderBy('id');
     }
 }

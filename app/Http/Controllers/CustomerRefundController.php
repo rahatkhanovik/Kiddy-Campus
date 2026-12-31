@@ -14,9 +14,6 @@ class CustomerRefundController extends Controller
     |--------------------------------------------------------------------------
     | 1. Submit Standalone Refund Request
     |--------------------------------------------------------------------------
-    |
-    | Existing Cancellation Refund System.
-    |
     */
 
     public function store(Request $request, $order_number)
@@ -68,19 +65,13 @@ class CustomerRefundController extends Controller
         $result = DB::transaction(
             function () use ($validated, $order_number) {
 
-                /*
-                |--------------------------------------------------------------
-                | 1. Find and Lock Customer Order
-                |--------------------------------------------------------------
-                */
+                // 1. Find and Lock Customer Order
 
                 $order = auth()->user()
                     ->orders()
                     ->where('order_number', $order_number)
                     ->lockForUpdate()
                     ->firstOrFail();
-
-                // Only Cancelled Orders Can Request Standalone Refund
 
                 if ($order->status !== 'cancelled') {
                     return [
@@ -103,11 +94,7 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 2. Prevent Duplicate Active Refund Requests
-                |--------------------------------------------------------------
-                */
+                // 2. Prevent Duplicate Active Refund Requests
 
                 $existingRefund = $order->orderRefunds()
                     ->whereIn('status', [
@@ -125,11 +112,7 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 3. Prevent Return and Refund Conflict
-                |--------------------------------------------------------------
-                */
+                // 3. Prevent Return and Refund Conflict
 
                 $activeLegacyRefund = OrderReturn::query()
                     ->where('order_id', $order->id)
@@ -147,11 +130,7 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 4. Get Locked Unified Refund Balance
-                |--------------------------------------------------------------
-                */
+                // 4. Get Locked Unified Refund Balance
 
                 $refundBalance = $order->getRefundBalanceSummary(true);
 
@@ -186,13 +165,9 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 5. Create Standalone Refund Request
-                |--------------------------------------------------------------
-                */
+                // 5. Create Standalone Refund Request
 
-                OrderRefund::create([
+                $refund = OrderRefund::create([
 
                     'order_id' => $order->id,
 
@@ -223,6 +198,35 @@ class CustomerRefundController extends Controller
                     'refunded_at' => null,
                 ]);
 
+                /*
+                |--------------------------------------------------------------------------
+                | 6. Create Refund Request Audit Log
+                |--------------------------------------------------------------------------
+                |
+                | This log is created inside the same transaction.
+                | If logging fails, the refund creation is rolled back.
+                |
+                */
+
+                $refund->logs()->create([
+
+                    'order_id' => $order->id,
+
+                    'changed_by' => auth()->id(),
+
+                    'action' => 'requested',
+
+                    'old_status' => null,
+
+                    'new_status' => $refund->status,
+
+                    'old_amount' => null,
+
+                    'new_amount' => null,
+
+                    'note' => $validated['customer_note'] ?? null,
+                ]);
+
                 return [
                     'success' => true,
                     'message' =>
@@ -249,8 +253,6 @@ class CustomerRefundController extends Controller
     | 2. Submit Return-Based Refund Request
     |--------------------------------------------------------------------------
     |
-    | New Phase 5.18 Feature.
-    |
     | A customer can request a refund after the returned product
     | has been received and the Return has been marked completed.
     |
@@ -260,11 +262,7 @@ class CustomerRefundController extends Controller
         Request $request,
                 $order_number
     ) {
-        /*
-        |----------------------------------------------------------------------
-        | Validate Customer Input
-        |----------------------------------------------------------------------
-        */
+        // Validate Customer Input
 
         $validated = $request->validate([
 
@@ -300,9 +298,9 @@ class CustomerRefundController extends Controller
         ]);
 
         /*
-        |----------------------------------------------------------------------
+        |--------------------------------------------------------------------------
         | Start Database Transaction
-        |----------------------------------------------------------------------
+        |--------------------------------------------------------------------------
         |
         | Lock order:
         |
@@ -316,14 +314,7 @@ class CustomerRefundController extends Controller
         $result = DB::transaction(
             function () use ($validated, $order_number) {
 
-                /*
-                |--------------------------------------------------------------
-                | 1. Find and Lock Customer Order
-                |--------------------------------------------------------------
-                |
-                | Customers can only access their own Orders.
-                |
-                */
+                // 1. Find and Lock Customer Order
 
                 $order = auth()->user()
                     ->orders()
@@ -331,11 +322,7 @@ class CustomerRefundController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                /*
-                |--------------------------------------------------------------
-                | 2. Check Payment Status
-                |--------------------------------------------------------------
-                */
+                // 2. Check Payment Status
 
                 if ($order->payment_status === 'refunded') {
                     return [
@@ -353,15 +340,7 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 3. Find and Lock Customer Return
-                |--------------------------------------------------------------
-                |
-                | The Return must belong to the same Order
-                | and the currently authenticated Customer.
-                |
-                */
+                // 3. Find and Lock Customer Return
 
                 $orderReturn = OrderReturn::query()
                     ->where('order_id', $order->id)
@@ -377,15 +356,7 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 4. Check Return Eligibility
-                |--------------------------------------------------------------
-                |
-                | The product must be received and the Return
-                | must be completed before requesting a refund.
-                |
-                */
+                // 4. Check Return Eligibility
 
                 if ($orderReturn->status !== 'completed') {
                     return [
@@ -395,15 +366,7 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 5. Prevent Completed Legacy Refund Conflict
-                |--------------------------------------------------------------
-                |
-                | Do not create a linked refund if this Return
-                | already contains completed legacy refund history.
-                |
-                */
+                // 5. Prevent Completed Legacy Refund Conflict
 
                 if ($orderReturn->refund_status === 'refunded') {
                     return [
@@ -413,15 +376,23 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 6. Prevent Duplicate Active Refund Requests
-                |--------------------------------------------------------------
-                |
-                | Block active refunds across the entire Order,
-                | including standalone and linked refunds.
-                |
-                */
+                // 6. Prevent Repeat Refund for the Same Return
+
+                $completedLinkedRefund = $order->orderRefunds()
+                    ->where('order_return_id', $orderReturn->id)
+                    ->where('status', 'refunded')
+                    ->lockForUpdate()
+                    ->first(['id']);
+
+                if ($completedLinkedRefund) {
+                    return [
+                        'success' => false,
+                        'message' =>
+                            'This return has already been refunded. You cannot submit another refund request for the same return.',
+                    ];
+                }
+
+                // 7. Prevent Duplicate Active Refund Requests
 
                 $existingRefund = $order->orderRefunds()
                     ->whereIn('status', [
@@ -440,15 +411,7 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 7. Prevent Active Legacy Refund Conflict
-                |--------------------------------------------------------------
-                |
-                | Check raw legacy refund statuses,
-                | not the display accessors.
-                |
-                */
+                // 8. Prevent Active Legacy Refund Conflict
 
                 $activeLegacyRefund = OrderReturn::query()
                     ->where('order_id', $order->id)
@@ -467,15 +430,7 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 8. Get Locked Unified Refund Balance
-                |--------------------------------------------------------------
-                |
-                | Includes completed standalone refunds,
-                | linked refunds and eligible legacy refunds.
-                |
-                */
+                // 9. Get Locked Unified Refund Balance
 
                 $refundBalance =
                     $order->getRefundBalanceSummary(true);
@@ -491,11 +446,7 @@ class CustomerRefundController extends Controller
                     $remainingRefundableAmount
                 );
 
-                /*
-                |--------------------------------------------------------------
-                | 9. Prevent Excess Refund Amount
-                |--------------------------------------------------------------
-                */
+                // 10. Prevent Excess Refund Amount
 
                 if ($remainingPaisa <= 0) {
                     return [
@@ -518,17 +469,9 @@ class CustomerRefundController extends Controller
                     ];
                 }
 
-                /*
-                |--------------------------------------------------------------
-                | 10. Create Return-Based Refund Request
-                |--------------------------------------------------------------
-                |
-                | Connect this Refund directly to the
-                | completed Order Return.
-                |
-                */
+                // 11. Create Return-Based Refund Request
 
-                OrderRefund::create([
+                $refund = OrderRefund::create([
 
                     'order_id' => $order->id,
 
@@ -564,10 +507,35 @@ class CustomerRefundController extends Controller
                 ]);
 
                 /*
-                |--------------------------------------------------------------
-                | 11. Return Success Response
-                |--------------------------------------------------------------
+                |--------------------------------------------------------------------------
+                | 12. Create Return Refund Request Audit Log
+                |--------------------------------------------------------------------------
+                |
+                | The linked refund and its audit log must be
+                | saved together inside this transaction.
+                |
                 */
+
+                $refund->logs()->create([
+
+                    'order_id' => $order->id,
+
+                    'changed_by' => auth()->id(),
+
+                    'action' => 'requested',
+
+                    'old_status' => null,
+
+                    'new_status' => $refund->status,
+
+                    'old_amount' => null,
+
+                    'new_amount' => null,
+
+                    'note' => $validated['customer_note'] ?? null,
+                ]);
+
+                // 13. Return Success Response
 
                 return [
                     'success' => true,
@@ -581,11 +549,7 @@ class CustomerRefundController extends Controller
             3
         );
 
-        /*
-        |----------------------------------------------------------------------
-        | Handle Business Logic Errors
-        |----------------------------------------------------------------------
-        */
+        // Handle Business Logic Errors
 
         if (!$result['success']) {
             return back()
@@ -593,11 +557,7 @@ class CustomerRefundController extends Controller
                 ->with('error', $result['message']);
         }
 
-        /*
-        |----------------------------------------------------------------------
-        | Redirect After Successful Submission
-        |----------------------------------------------------------------------
-        */
+        // Redirect After Successful Submission
 
         return redirect()
             ->route('customer.orders')
