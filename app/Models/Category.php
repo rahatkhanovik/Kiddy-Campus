@@ -16,9 +16,9 @@ class Category extends Model
         self::$category->name = $request->name;
         self::$category->description = $request->description;
 
-        // Upload Category Image
         if ($request->hasFile('image')) {
-            self::$category->image = $request->file('image')->store('categories', 'public');
+            self::$category->image = $request->file('image')
+                ->store('categories', 'public');
         }
 
         self::$category->status = 1;
@@ -32,18 +32,26 @@ class Category extends Model
         self::$category->name = $request->name;
         self::$category->description = $request->description;
 
-        // Update Image only if a new image is uploaded
         if ($request->hasFile('image')) {
+            $newImage = $request->file('image')
+                ->store('categories', 'public');
 
-            // Delete previous image
-            if (self::$category->image) {
-                Storage::disk('public')->delete(self::$category->image);
+            if ($newImage) {
+                if (
+                    self::$category->image &&
+                    Storage::disk('public')->exists(self::$category->image)
+                ) {
+                    Storage::disk('public')->delete(self::$category->image);
+                }
+
+                self::$category->image = $newImage;
             }
-
-            self::$category->image = $request->file('image')->store('categories', 'public');
         }
 
-        self::$category->status = 1;
+        if ($request->has('status')) {
+            self::$category->status = $request->status;
+        }
+
         self::$category->save();
     }
 
@@ -51,7 +59,10 @@ class Category extends Model
     {
         self::$category = Category::findOrFail($id);
 
-        if (self::$category->image) {
+        if (
+            self::$category->image &&
+            Storage::disk('public')->exists(self::$category->image)
+        ) {
             Storage::disk('public')->delete(self::$category->image);
         }
 

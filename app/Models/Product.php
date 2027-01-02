@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
@@ -19,7 +20,8 @@ class Product extends Model
 
         // Upload Product Image
         if ($request->hasFile('image')) {
-            $product->image = $request->file('image')->store('products', 'public');
+            $product->image = $request->file('image')
+                ->store('products', 'public');
         }
 
         $product->status = 1;
@@ -38,9 +40,27 @@ class Product extends Model
         $product->category_id = $request->category_id;
         $product->brand_id = $request->brand_id;
 
-        // Update Image only if a new image is uploaded
+        // Replace Product Image
         if ($request->hasFile('image')) {
-            $product->image = $request->file('image')->store('products', 'public');
+            $newImage = $request->file('image')
+                ->store('products', 'public');
+
+            if ($newImage) {
+                $oldImage = $product->image;
+
+                $product->image = $newImage;
+                $product->save();
+
+                // Delete old image after successful database update
+                if (
+                    $oldImage &&
+                    Storage::disk('public')->exists($oldImage)
+                ) {
+                    Storage::disk('public')->delete($oldImage);
+                }
+
+                return;
+            }
         }
 
         $product->status = $request->input('status', 1);
@@ -51,7 +71,18 @@ class Product extends Model
     public static function destroyProduct($id)
     {
         $product = Product::findOrFail($id);
+
+        $image = $product->image;
+
         $product->delete();
+
+        // Delete Product Image after successful database deletion
+        if (
+            $image &&
+            Storage::disk('public')->exists($image)
+        ) {
+            Storage::disk('public')->delete($image);
+        }
     }
 
     // Product belongs to a Category
@@ -65,6 +96,7 @@ class Product extends Model
     {
         return $this->belongsTo(Brand::class);
     }
+
     public function variants()
     {
         return $this->hasMany(ProductVariant::class);
